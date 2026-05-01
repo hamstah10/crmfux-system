@@ -1,0 +1,95 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+{% block title %}Fahrzeug aus Fahrzeugdaten erstellen{% endblock %}
+
+{% block main %}
+<div class="px-3 py-3" style="max-width: 800px;">
+    <h5 class="mb-1"><i class="fa fa-car text-primary me-2"></i>Fahrzeugakte erstellen</h5>
+    <p class="text-muted small mb-4">
+        {{ dto.brandName }} {{ dto.modelName }} — {{ dto.engineName }}
+        {% if dto.hasStage %} · Stage: <strong>{{ dto.stageName }}</strong>{% endif %}
+    </p>
+
+    {% if errors is not empty %}
+        <div class="alert alert-danger py-2">
+            {% for err in errors %}<div>{{ err }}</div>{% endfor %}
+        </div>
+    {% endif %}
+
+    <form method="POST">
+        <input type="hidden" name="stageId"    value="{{ dto.stageId ?? '' }}">
+        <input type="hidden" name="typeId"     value="{{ dto.typeId }}">
+        <input type="hidden" name="typeName"   value="{{ dto.typeName }}">
+        <input type="hidden" name="brandId"    value="{{ dto.brandId }}">
+        <input type="hidden" name="brandName"  value="{{ dto.brandName }}">
+        <input type="hidden" name="seriesId"   value="{{ dto.seriesId }}">
+        <input type="hidden" name="seriesName" value="{{ dto.seriesName }}">
+        <input type="hidden" name="modelId"    value="{{ dto.modelId }}">
+        <input type="hidden" name="modelName"  value="{{ dto.modelName }}">
+
+        {# API-Vorausfüllung Übersicht #}
+        <div class="card border-0 bg-light mb-4">
+            <div class="card-body py-2">
+                <div class="row g-2 small">
+                    <div class="col-4"><span class="text-muted">Marke:</span> <strong>{{ dto.brandName }}</strong></div>
+                    <div class="col-4"><span class="text-muted">Modell:</span> <strong>{{ dto.modelName }}</strong></div>
+                    <div class="col-4"><span class="text-muted">Motor:</span> <strong>{{ dto.engineName }}</strong></div>
+                    {% if dto.stockHp %}<div class="col-3"><span class="text-muted">Serie:</span> <strong>{{ dto.stockHp }} PS / {{ dto.stockNm }} Nm</strong></div>{% endif %}
+                    {% if dto.tunedHp %}<div class="col-3"><span class="text-muted">Tuning:</span> <strong class="text-success">{{ dto.tunedHp }} PS / {{ dto.tunedNm }} Nm</strong></div>{% endif %}
+                    {% if dto.fuelType %}<div class="col-3"><span class="text-muted">Kraftstoff:</span> <strong>{{ dto.fuelType }}</strong></div>{% endif %}
+                    {% if dto.engineCode %}<div class="col-3"><span class="text-muted">Motorcode:</span> <strong class="font-monospace">{{ dto.engineCode }}</strong></div>{% endif %}
+                </div>
+            </div>
+        </div>
+
+        {# Pflichtfeld: Kunde #}
+        <div class="mb-3">
+            <label class="form-label form-label-sm fw-semibold">Kunde <span class="text-danger">*</span></label>
+            <select name="customerId" class="form-select form-select-sm {{ errors.customerId is defined ? 'is-invalid' : '' }}" required>
+                <option value="">— Kunden auswählen —</option>
+                {% for customer in customers %}
+                    <option value="{{ customer.id }}" {{ app.request.request.get('customerId') == customer.id ? 'selected' : '' }}>
+                        {{ customer.displayName }}
+                    </option>
+                {% endfor %}
+            </select>
+            {% if errors.customerId is defined %}<div class="invalid-feedback">{{ errors.customerId }}</div>{% endif %}
+        </div>
+
+        {# Optionale Felder #}
+        <div class="row g-3 mb-3">
+            <div class="col-md-4">
+                <label class="form-label form-label-sm">Kennzeichen</label>
+                <input type="text" name="licensePlate" class="form-control form-control-sm"
+                       value="{{ app.request.request.get('licensePlate') }}" placeholder="z.B. MU-TF-123">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label form-label-sm">FIN / VIN</label>
+                <input type="text" name="vin" class="form-control form-control-sm"
+                       value="{{ app.request.request.get('vin') }}" placeholder="17 Zeichen">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label form-label-sm">Baujahr</label>
+                <input type="number" name="year" class="form-control form-control-sm"
+                       value="{{ app.request.request.get('year') }}" min="1990" max="2030">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label form-label-sm">Kilometerstand</label>
+                <input type="number" name="mileage" class="form-control form-control-sm"
+                       value="{{ app.request.request.get('mileage') }}" min="0">
+            </div>
+            <div class="col-md-8">
+                <label class="form-label form-label-sm">Notizen</label>
+                <input type="text" name="notes" class="form-control form-control-sm"
+                       value="{{ app.request.request.get('notes') }}">
+            </div>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary btn-sm">
+                <i class="fa fa-car me-1"></i> Fahrzeugakte erstellen
+            </button>
+            <a href="javascript:history.back()" class="btn btn-outline-secondary btn-sm">Abbrechen</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

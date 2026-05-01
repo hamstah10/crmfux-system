@@ -1,0 +1,183 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block page_title %}SuperAdmin Dashboard{% endblock %}
+
+{% block main %}
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:32px">
+    <div style="background:var(--color-sidebar-bg,#1a1a2e);border:1px solid var(--color-border,#2a2a3e);border-radius:10px;padding:24px">
+        <div style="color:#888;font-size:12px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Aktive Mandanten</div>
+        <div style="font-size:36px;font-weight:700;color:#e8472a">{{ tenants }}</div>
+    </div>
+    <div style="background:var(--color-sidebar-bg,#1a1a2e);border:1px solid var(--color-border,#2a2a3e);border-radius:10px;padding:24px">
+        <div style="color:#888;font-size:12px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Aktive Nutzer</div>
+        <div style="font-size:36px;font-weight:700;color:#e8472a">{{ users }}</div>
+    </div>
+    <div style="background:var(--color-sidebar-bg,#1a1a2e);border:1px solid var(--color-border,#2a2a3e);border-radius:10px;padding:24px">
+        <div style="color:#888;font-size:12px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Module</div>
+        <div style="font-size:36px;font-weight:700;color:#e8472a">{{ modules }}</div>
+    </div>
+    <div style="background:var(--color-sidebar-bg,#1a1a2e);border:1px solid var(--color-border,#2a2a3e);border-radius:10px;padding:24px">
+        <div style="color:#888;font-size:12px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Abopakete</div>
+        <div style="font-size:36px;font-weight:700;color:#e8472a">{{ plans }}</div>
+    </div>
+    <div style="background:var(--color-sidebar-bg,#1a1a2e);border:1px solid var(--color-border,#2a2a3e);border-radius:10px;padding:24px">
+        <div style="color:#888;font-size:12px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Aktive Abos</div>
+        <div style="font-size:36px;font-weight:700;color:#3bb273">{{ active_subscriptions }}</div>
+    </div>
+    <div style="background:var(--color-sidebar-bg,#1a1a2e);border:1px solid var(--color-border,#2a2a3e);border-radius:10px;padding:24px">
+        <div style="color:#888;font-size:12px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Trial-Tenants</div>
+        <div style="font-size:36px;font-weight:700;color:#5096ff">{{ trial_subscriptions }}</div>
+    </div>
+    <div style="background:var(--color-sidebar-bg,#1a1a2e);border:1px solid var(--color-border,#2a2a3e);border-radius:10px;padding:24px">
+        <div style="color:#888;font-size:12px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Überfällige Abos</div>
+        <div style="font-size:36px;font-weight:700;color:#d97706">{{ past_due_subscriptions }}</div>
+    </div>
+    <div style="background:var(--color-sidebar-bg,#1a1a2e);border:1px solid var(--color-border,#2a2a3e);border-radius:10px;padding:24px">
+        <div style="color:#888;font-size:12px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Offene SaaS-Rechnungen</div>
+        <div style="font-size:36px;font-weight:700;color:#ffb020">{{ open_platform_invoices }}</div>
+    </div>
+    <div style="background:var(--color-sidebar-bg,#1a1a2e);border:1px solid var(--color-border,#2a2a3e);border-radius:10px;padding:24px">
+        <div style="color:#888;font-size:12px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Überfällige SaaS-Rechnungen</div>
+        <div style="font-size:36px;font-weight:700;color:#ef4444">{{ overdue_platform_invoices }}</div>
+    </div>
+    <div style="background:var(--color-sidebar-bg,#1a1a2e);border:1px solid var(--color-border,#2a2a3e);border-radius:10px;padding:24px">
+        <div style="color:#888;font-size:12px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Umsatz aktueller Monat</div>
+        <div style="font-size:28px;font-weight:700;color:#3bb273">{{ month_revenue|number_format(2, ',', '.') }} €</div>
+    </div>
+    <div style="background:var(--color-sidebar-bg,#1a1a2e);border:1px solid var(--color-border,#2a2a3e);border-radius:10px;padding:24px">
+        <div style="color:#888;font-size:12px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">MRR</div>
+        <div style="font-size:28px;font-weight:700;color:#22c55e">{{ mrr|number_format(2, ',', '.') }} €</div>
+    </div>
+</div>
+
+{# ── Website Leads ───────────────────────────────────────────────────────── #}
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:32px">
+    <a href="{{ website_leads_list_url }}" style="text-decoration:none">
+        <div style="background:#1a1a2e;border:1px solid #2a2a3e;border-radius:10px;padding:24px;transition:border-color .15s" onmouseover="this.style.borderColor='#e8472a'" onmouseout="this.style.borderColor='#2a2a3e'">
+            <div style="color:#888;font-size:12px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Neue Anfragen</div>
+            <div style="font-size:42px;font-weight:700;color:{% if new_website_leads_count > 0 %}#e8472a{% else %}#3bb273{% endif %}">{{ new_website_leads_count }}</div>
+            <div style="color:#555;font-size:12px;margin-top:4px">Status: neu → offen</div>
+        </div>
+    </a>
+    <a href="{{ website_leads_list_url }}" style="text-decoration:none">
+        <div style="background:#1a1a2e;border:1px solid #2a2a3e;border-radius:10px;padding:24px;transition:border-color .15s" onmouseover="this.style.borderColor='#5096ff'" onmouseout="this.style.borderColor='#2a2a3e'">
+            <div style="color:#888;font-size:12px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Letzte 7 Tage</div>
+            <div style="font-size:42px;font-weight:700;color:#5096ff">{{ website_leads_7d }}</div>
+            <div style="color:#555;font-size:12px;margin-top:4px">Alle Anfragen gesamt</div>
+        </div>
+    </a>
+    <a href="{{ website_leads_list_url }}" style="text-decoration:none;display:flex;align-items:center;justify-content:center">
+        <div style="background:#1a1a2e;border:1px dashed #2a2a3e;border-radius:10px;padding:24px;width:100%;text-align:center;transition:border-color .15s" onmouseover="this.style.borderColor='#e8472a'" onmouseout="this.style.borderColor='#2a2a3e'">
+            <div style="color:#e8472a;font-size:22px;margin-bottom:6px">→</div>
+            <div style="color:#aaa;font-size:13px;font-weight:600">Alle Website-Leads</div>
+            <div style="color:#555;font-size:11px;margin-top:2px">öffnen</div>
+        </div>
+    </a>
+</div>
+
+{% macro lead_status_badge(lead) %}
+    {% set s = lead.status.value %}
+    {% if s == 'new' %}
+        <span style="display:inline-block;background:#1a2744;color:#5096ff;border:1px solid #2a3f7a;font-size:11px;font-weight:600;padding:2px 10px;border-radius:20px;letter-spacing:.3px">● Neu</span>
+    {% elseif s == 'contacted' %}
+        <span style="display:inline-block;background:#2a1f00;color:#f59e0b;border:1px solid #5a3e00;font-size:11px;font-weight:600;padding:2px 10px;border-radius:20px;letter-spacing:.3px">● Kontaktiert</span>
+    {% elseif s == 'in_progress' %}
+        <span style="display:inline-block;background:#1a2a1a;color:#f59e0b;border:1px solid #3a5a1a;font-size:11px;font-weight:600;padding:2px 10px;border-radius:20px;letter-spacing:.3px">● In Bearbeitung</span>
+    {% elseif s == 'qualified' %}
+        <span style="display:inline-block;background:#001a2a;color:#38bdf8;border:1px solid #004a6a;font-size:11px;font-weight:600;padding:2px 10px;border-radius:20px;letter-spacing:.3px">● Qualifiziert</span>
+    {% elseif s == 'converted' %}
+        <span style="display:inline-block;background:#0a2a10;color:#4ade80;border:1px solid #1a5a20;font-size:11px;font-weight:600;padding:2px 10px;border-radius:20px;letter-spacing:.3px">✓ Konvertiert</span>
+    {% elseif s == 'lost' %}
+        <span style="display:inline-block;background:#2a0a0a;color:#f87171;border:1px solid #5a1a1a;font-size:11px;font-weight:600;padding:2px 10px;border-radius:20px;letter-spacing:.3px">✕ Verloren</span>
+    {% elseif s == 'spam' %}
+        <span style="display:inline-block;background:#1e1e1e;color:#555;border:1px solid #333;font-size:11px;font-weight:600;padding:2px 10px;border-radius:20px;letter-spacing:.3px">⊘ Spam</span>
+    {% else %}
+        <span style="display:inline-block;background:#1e1e1e;color:#666;border:1px solid #333;font-size:11px;padding:2px 10px;border-radius:20px">{{ lead.status.label() }}</span>
+    {% endif %}
+{% endmacro %}
+
+{% macro module_badge(lead) %}
+    {% if lead.sourceModule %}
+        {% set m = lead.sourceModule.value %}
+        {% if m == 'chiptuning' %}
+            {% set bg = '#2a1a00' %}{% set color = '#fb923c' %}{% set border = '#5a3a00' %}
+        {% elseif m == 'pricing' %}
+            {% set bg = '#1a002a' %}{% set color = '#c084fc' %}{% set border = '#3a005a' %}
+        {% elseif m == 'demo_general' or m == 'hero_cta' or m == 'cta_banner' %}
+            {% set bg = '#001a2a' %}{% set color = '#38bdf8' %}{% set border = '#003a5a' %}
+        {% elseif m == 'website_widget' %}
+            {% set bg = '#001a14' %}{% set color = '#34d399' %}{% set border = '#004a30' %}
+        {% else %}
+            {% set bg = '#1a1a2e' %}{% set color = '#94a3b8' %}{% set border = '#2a2a3e' %}
+        {% endif %}
+        <span style="display:inline-block;background:{{ bg }};color:{{ color }};border:1px solid {{ border }};font-size:11px;padding:2px 8px;border-radius:4px;white-space:nowrap">
+            {{ lead.sourceModule.label() }}
+        </span>
+    {% else %}
+        <span style="color:#444">—</span>
+    {% endif %}
+{% endmacro %}
+
+{% if recent_website_leads is not empty %}
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+    <h3 style="font-size:15px;color:#aaa;margin:0">Neue Website-Anfragen</h3>
+    <a href="{{ website_leads_list_url }}" style="font-size:12px;color:#e8472a;text-decoration:none">Alle anzeigen →</a>
+</div>
+<table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:32px">
+    <thead>
+        <tr style="border-bottom:1px solid #2a2a3e;color:#555">
+            <th style="text-align:left;padding:8px 12px;font-weight:500">Datum</th>
+            <th style="text-align:left;padding:8px 12px;font-weight:500">Name / Firma</th>
+            <th style="text-align:left;padding:8px 12px;font-weight:500">E-Mail</th>
+            <th style="text-align:left;padding:8px 12px;font-weight:500">Modul</th>
+            <th style="text-align:left;padding:8px 12px;font-weight:500">Status</th>
+            <th style="padding:8px 12px"></th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for lead in recent_website_leads %}
+        {% set detail_url = ea_url().setController('App\\Controller\\Admin\\SuperAdmin\\WebsiteLeadCrudController').setAction('detail').setEntityId(lead.id) %}
+        <tr style="border-bottom:1px solid #18181f;transition:background .12s" onmouseover="this.style.background='#1c1c2e'" onmouseout="this.style.background='transparent'">
+            <td style="padding:10px 12px;color:#555;white-space:nowrap;font-size:12px">{{ lead.createdAt|date('d.m.Y H:i') }}</td>
+            <td style="padding:10px 12px">
+                <span style="color:#ddd;font-weight:500">{{ lead.displayName }}</span>
+                {% if lead.phone %}<div style="color:#555;font-size:11px;margin-top:2px">{{ lead.phone }}</div>{% endif %}
+            </td>
+            <td style="padding:10px 12px;color:#777;font-size:12px">{{ lead.email }}</td>
+            <td style="padding:10px 12px">{{ _self.module_badge(lead) }}</td>
+            <td style="padding:10px 12px">{{ _self.lead_status_badge(lead) }}</td>
+            <td style="padding:10px 12px;text-align:right">
+                <a href="{{ detail_url }}" style="color:#e8472a;font-size:12px;text-decoration:none;white-space:nowrap">öffnen →</a>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endif %}
+
+{% if recent_logs is not empty %}
+<h3 style="font-size:15px;color:#aaa;margin-bottom:12px">Letzte Aktivitäten</h3>
+<table style="width:100%;border-collapse:collapse;font-size:13px">
+    <thead>
+        <tr style="border-bottom:1px solid #2a2a3e;color:#666">
+            <th style="text-align:left;padding:8px 12px">Zeit</th>
+            <th style="text-align:left;padding:8px 12px">Nutzer</th>
+            <th style="text-align:left;padding:8px 12px">Aktion</th>
+            <th style="text-align:left;padding:8px 12px">Mandant</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for log in recent_logs %}
+        <tr style="border-bottom:1px solid #1a1a2e">
+            <td style="padding:8px 12px;color:#666">{{ log.createdAt|date('d.m.Y H:i') }}</td>
+            <td style="padding:8px 12px">{{ log.user ? log.user.email : '—' }}</td>
+            <td style="padding:8px 12px">{{ log.action }}</td>
+            <td style="padding:8px 12px;color:#888">{{ log.tenant ? log.tenant.name : '—' }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p style="color:#555;font-size:14px">Noch keine Aktivitäten vorhanden.</p>
+{% endif %}
+{% endblock %}

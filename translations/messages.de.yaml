@@ -1,0 +1,6 @@
+app:
+  save: "Speichern"
+  cancel: "Abbrechen"
+  edit: "Bearbeiten"
+  delete: "Löschen"
+

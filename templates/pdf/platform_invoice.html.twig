@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body { font-family: DejaVu Sans, sans-serif; font-size: 12px; color: #111; }
+        .row { width: 100%; clear: both; margin-bottom: 8px; }
+        .col { width: 48%; float: left; }
+        .right { float: right; text-align: right; }
+        h1 { font-size: 20px; margin-bottom: 6px; }
+        h2 { font-size: 14px; margin: 16px 0 6px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border-bottom: 1px solid #ddd; padding: 6px; }
+        th { text-align: left; background: #f5f5f5; }
+        .totals { width: 280px; margin-left: auto; margin-top: 12px; }
+        .totals td { border: none; padding: 4px 6px; }
+        .muted { color: #666; }
+    </style>
+</head>
+<body>
+    <h1>TuningFlow SaaS-Rechnung</h1>
+
+    <div class="row">
+        <div class="col">
+            <strong>{{ settings.companyName ?? 'TuningFlow / Intelligent Automotive' }}</strong><br>
+            {% if settings.legalName %}{{ settings.legalName }}<br>{% endif %}
+            {% if settings.street %}{{ settings.street }} {{ settings.houseNumber }}<br>{% endif %}
+            {% if settings.postalCode or settings.city %}{{ settings.postalCode }} {{ settings.city }}<br>{% endif %}
+            {{ settings.country ?? 'DE' }}<br>
+            {% if settings.email %}{{ settings.email }}<br>{% endif %}
+            {% if settings.phone %}{{ settings.phone }}<br>{% endif %}
+            {% if settings.website %}{{ settings.website }}{% endif %}
+        </div>
+
+        <div class="col right">
+            <strong>Rechnungsnummer:</strong> {{ invoice.invoiceNumber ?? '—' }}<br>
+            <strong>Rechnungsdatum:</strong> {{ invoice.invoiceDate|date('d.m.Y') }}<br>
+            <strong>Fälligkeitsdatum:</strong> {{ invoice.dueDate ? invoice.dueDate|date('d.m.Y') : '—' }}<br>
+            <strong>Status:</strong> {{ invoice.status }}
+        </div>
+    </div>
+
+    <h2>Empfänger</h2>
+    {% set customer = invoice.customerSnapshot ?? {} %}
+    <div class="row">
+        <div class="col">
+            <strong>{{ customer.name ?? invoice.tenant.name }}</strong><br>
+            {% if customer.legalName ?? false %}{{ customer.legalName }}<br>{% endif %}
+            {% if customer.address.street ?? false %}{{ customer.address.street }} {{ customer.address.houseNumber ?? '' }}<br>{% endif %}
+            {% if customer.address.postalCode ?? false or customer.address.city ?? false %}{{ customer.address.postalCode ?? '' }} {{ customer.address.city ?? '' }}<br>{% endif %}
+            {{ customer.address.country ?? invoice.tenant.country }}<br>
+            {% if customer.email ?? false %}{{ customer.email }}<br>{% endif %}
+            {% if customer.tax.vatId ?? false %}USt-IdNr.: {{ customer.tax.vatId }}{% endif %}
+        </div>
+    </div>
+
+    <h2>Positionen</h2>
+    <table>
+        <thead>
+        <tr>
+            <th>Titel</th>
+            <th>Zeitraum</th>
+            <th class="right">Menge</th>
+            <th class="right">Einzelpreis netto</th>
+            <th class="right">MwSt</th>
+            <th class="right">Gesamt brutto</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for item in invoice.items %}
+            <tr>
+                <td>
+                    <strong>{{ item.title }}</strong>
+                    {% if item.description %}<br><span class="muted">{{ item.description }}</span>{% endif %}
+                </td>
+                <td>
+                    {% if item.periodStart or item.periodEnd %}
+                        {{ item.periodStart ? item.periodStart|date('d.m.Y') : '—' }} - {{ item.periodEnd ? item.periodEnd|date('d.m.Y') : '—' }}
+                    {% else %}
+                        —
+                    {% endif %}
+                </td>
+                <td class="right">{{ item.quantity|number_format(2, ',', '.') }}</td>
+                <td class="right">{{ item.unitPriceNet|number_format(2, ',', '.') }} {{ invoice.currency }}</td>
+                <td class="right">{{ item.taxRate|number_format(2, ',', '.') }}%</td>
+                <td class="right">{{ item.totalGross|number_format(2, ',', '.') }} {{ invoice.currency }}</td>
+            </tr>
+        {% else %}
+            <tr><td colspan="6">Keine Positionen.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+
+    <table class="totals">
+        <tr><td>Netto:</td><td class="right">{{ invoice.netAmount|number_format(2, ',', '.') }} {{ invoice.currency }}</td></tr>
+        <tr><td>MwSt:</td><td class="right">{{ invoice.taxAmount|number_format(2, ',', '.') }} {{ invoice.currency }}</td></tr>
+        <tr><td><strong>Brutto:</strong></td><td class="right"><strong>{{ invoice.grossAmount|number_format(2, ',', '.') }} {{ invoice.currency }}</strong></td></tr>
+    </table>
+
+    <h2>Zahlung</h2>
+    {% if settings.invoicePaymentTerms %}
+        <div>{{ settings.invoicePaymentTerms|nl2br }}</div>
+    {% else %}
+        <div>Zahlbar innerhalb von {{ settings.defaultPaymentDueDays ?? 7 }} Tagen ohne Abzug.</div>
+    {% endif %}
+
+    {% if settings.accountHolder or settings.bankName or settings.iban or settings.bic %}
+        <div style="margin-top:8px">
+            {% if settings.accountHolder %}<strong>Kontoinhaber:</strong> {{ settings.accountHolder }}<br>{% endif %}
+            {% if settings.bankName %}<strong>Bank:</strong> {{ settings.bankName }}<br>{% endif %}
+            {% if settings.iban %}<strong>IBAN:</strong> {{ settings.iban }}<br>{% endif %}
+            {% if settings.bic %}<strong>BIC:</strong> {{ settings.bic }}{% endif %}
+        </div>
+    {% endif %}
+
+    {% if settings.invoiceFooterText %}
+        <div style="margin-top:20px" class="muted">{{ settings.invoiceFooterText|nl2br }}</div>
+    {% endif %}
+</body>
+</html>

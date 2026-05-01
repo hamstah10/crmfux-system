@@ -1,0 +1,333 @@
+<div {{ attributes }}>
+
+{# ── Zeitraumfilter ── #}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-4">
+    <div class="btn-group btn-group-sm" role="group">
+        {% for preset, label in {
+            'today': 'Heute',
+            'yesterday': 'Gestern',
+            'this_week': 'Woche',
+            'last_7_days': '7 Tage',
+            'this_month': 'Monat',
+            'last_month': 'Vorinat',
+            'this_year': 'Jahr'
+        } %}
+        <button type="button"
+                class="btn {{ range == preset ? 'btn-primary' : 'btn-outline-secondary' }}"
+                data-action="live#action"
+                data-live-action-param="changeRange"
+                data-live-range-param="{{ preset }}">
+            {{ label }}
+        </button>
+        {% endfor %}
+    </div>
+
+    <div class="d-flex align-items-center gap-1">
+        <input type="date" class="form-control form-control-sm" style="width:150px"
+               data-model="from" value="{{ from }}">
+        <span class="text-muted">–</span>
+        <input type="date" class="form-control form-control-sm" style="width:150px"
+               data-model="to" value="{{ to }}">
+        <button class="btn btn-sm btn-outline-primary"
+                data-action="live#action"
+                data-live-action-param="changeRange"
+                data-live-range-param="custom">
+            <i class="fa fa-filter"></i>
+        </button>
+    </div>
+
+    <span class="badge bg-light text-dark border ms-auto">
+        <i class="fa fa-calendar-alt me-1"></i>{{ this.dateRange.label }}
+    </span>
+
+    <div class="dropdown">
+        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+            <i class="fa fa-download me-1"></i>CSV Export
+        </button>
+        <ul class="dropdown-menu">
+            <li><a class="dropdown-item" href="?routeName=tenant_admin__analytics_export_leads&from={{ this.dateRange.from|date('Y-m-d') }}&to={{ this.dateRange.to|date('Y-m-d') }}"><i class="fa fa-users me-2"></i>Leads</a></li>
+            <li><a class="dropdown-item" href="?routeName=tenant_admin__analytics_export_orders&from={{ this.dateRange.from|date('Y-m-d') }}&to={{ this.dateRange.to|date('Y-m-d') }}"><i class="fa fa-clipboard-list me-2"></i>Aufträge</a></li>
+            <li><a class="dropdown-item" href="?routeName=tenant_admin__analytics_export_revenue&from={{ this.dateRange.from|date('Y-m-d') }}&to={{ this.dateRange.to|date('Y-m-d') }}"><i class="fa fa-file-invoice me-2"></i>Umsatz</a></li>
+            <li><a class="dropdown-item" href="?routeName=tenant_admin__analytics_export_vehicles&from={{ this.dateRange.from|date('Y-m-d') }}&to={{ this.dateRange.to|date('Y-m-d') }}"><i class="fa fa-car me-2"></i>Fahrzeuge</a></li>
+        </ul>
+    </div>
+</div>
+
+{% set overview = this.overview %}
+{% set leads = this.leadStats %}
+{% set quotes = this.quoteStats %}
+{% set orders = this.orderStats %}
+{% set invoices = this.invoiceStats %}
+{% set payments = this.paymentStats %}
+
+{# ── KPI Cards ── #}
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="card border-0 bg-primary bg-opacity-10 h-100">
+            <div class="card-body text-center p-3">
+                <div class="fs-4 fw-bold text-primary">{{ overview.leads_total ?? 0 }}</div>
+                <div class="small text-muted">Leads</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="card border-0 bg-info bg-opacity-10 h-100">
+            <div class="card-body text-center p-3">
+                <div class="fs-4 fw-bold text-info">{{ overview.quotes_total ?? 0 }}</div>
+                <div class="small text-muted">Angebote</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="card border-0 bg-warning bg-opacity-10 h-100">
+            <div class="card-body text-center p-3">
+                <div class="fs-4 fw-bold text-warning">{{ overview.orders_total ?? 0 }}</div>
+                <div class="small text-muted">Aufträge</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="card border-0 bg-success bg-opacity-10 h-100">
+            <div class="card-body text-center p-3">
+                <div class="fs-4 fw-bold text-success">{{ (overview.orders_revenue ?? 0)|number_format(0, ',', '.') }} €</div>
+                <div class="small text-muted">Umsatz</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="card border-0 bg-danger bg-opacity-10 h-100">
+            <div class="card-body text-center p-3">
+                <div class="fs-4 fw-bold text-danger">{{ (overview.invoices_open ?? 0)|number_format(0, ',', '.') }} €</div>
+                <div class="small text-muted">Offen</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="card border-0 bg-secondary bg-opacity-10 h-100">
+            <div class="card-body text-center p-3">
+                <div class="fs-4 fw-bold text-secondary">{{ overview.leads_conversion ?? 0 }} %</div>
+                <div class="small text-muted">Conversion</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{# ── Charts Row 1: Leads + Umsatz ── #}
+<div class="row g-4 mb-4">
+    <div class="col-md-8">
+        <div class="card shadow-sm h-100">
+            <div class="card-header"><i class="fa fa-chart-line me-2"></i>Leads über Zeit</div>
+            <div class="card-body">
+                {% if leads.overTime is defined and leads.overTime|length > 0 %}
+                    {{ render_chart(this.leadsOverTimeChart) }}
+                {% else %}
+                    <div class="text-center py-4 text-muted"><i class="fa fa-chart-line fa-2x mb-2"></i><br>Noch keine Leads im gewählten Zeitraum.</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header"><i class="fa fa-map-marker-alt me-2"></i>Leads nach Quelle</div>
+            <div class="card-body">
+                {% if leads.bySource is defined and leads.bySource|length > 0 %}
+                    {{ render_chart(this.leadsBySourceChart) }}
+                {% else %}
+                    <div class="text-center py-4 text-muted">Keine Quelldaten vorhanden.</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{# ── Charts Row 2: Umsatz + Angebote ── #}
+<div class="row g-4 mb-4">
+    <div class="col-md-8">
+        <div class="card shadow-sm h-100">
+            <div class="card-header"><i class="fa fa-euro-sign me-2"></i>Umsatz über Zeit</div>
+            <div class="card-body">
+                {% if orders.overTime is defined and orders.overTime|length > 0 %}
+                    {{ render_chart(this.revenueChart) }}
+                {% else %}
+                    <div class="text-center py-4 text-muted">Noch keine Umsatzdaten im gewählten Zeitraum.</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header"><i class="fa fa-file-invoice me-2"></i>Angebote nach Status</div>
+            <div class="card-body">
+                {% if quotes.byStatus is defined and quotes.byStatus|length > 0 %}
+                    {{ render_chart(this.quoteStatusChart) }}
+                {% else %}
+                    <div class="text-center py-4 text-muted">Keine Angebote vorhanden.</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{# ── Conversion Funnel ── #}
+{% set funnel = overview.funnel %}
+{% if funnel is defined %}
+<div class="card shadow-sm mb-4">
+    <div class="card-header"><i class="fa fa-filter me-2"></i>Conversion Funnel</div>
+    <div class="card-body">
+        <div class="row text-center g-2">
+            {% set funnelItems = [
+                {label: 'Leads',       value: funnel.leads,     color: 'primary'},
+                {label: 'Qualifiziert',value: funnel.qualified, color: 'info'},
+                {label: 'Angebote',    value: funnel.quotes,    color: 'warning'},
+                {label: 'Aufträge',    value: funnel.orders,    color: 'success'},
+                {label: 'Bezahlt',     value: funnel.paid,      color: 'dark'}
+            ] %}
+            {% for item in funnelItems %}
+            <div class="col">
+                <div class="card border-{{ item.color }} bg-{{ item.color }} bg-opacity-10">
+                    <div class="card-body py-2">
+                        <div class="fw-bold text-{{ item.color }} fs-5">{{ item.value }}</div>
+                        <div class="small text-muted">{{ item.label }}</div>
+                    </div>
+                </div>
+                {% if not loop.last %}<div class="text-muted mt-1">→</div>{% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        <div class="row text-center mt-2 text-muted small">
+            <div class="col">Lead → Angebot: <strong>{{ funnel.leadToQuoteRate() }}%</strong></div>
+            <div class="col">Lead → Auftrag: <strong>{{ funnel.leadToOrderRate() }}%</strong></div>
+            <div class="col">Angebot → Auftrag: <strong>{{ funnel.quotesToOrderRate() }}%</strong></div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{# ── Fahrzeugdaten Charts ── #}
+{% if this.hasVehicleApi %}
+<div class="row g-4 mb-4">
+    <div class="col-md-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header"><i class="fa fa-car me-2"></i>Top Marken</div>
+            <div class="card-body">
+                {% set vs = this.vehicleStats %}
+                {% if vs.topMakes is defined and vs.topMakes|length > 0 %}
+                    {{ render_chart(this.topMakesChart) }}
+                {% else %}
+                    <div class="text-center py-4 text-muted">Noch keine Fahrzeugdaten.</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header"><i class="fa fa-sliders-h me-2"></i>Top Stages</div>
+            <div class="card-body">
+                {% if vs.topStages is defined and vs.topStages|length > 0 %}
+                    {{ render_chart(this.topStagesChart) }}
+                {% else %}
+                    <div class="text-center py-4 text-muted">Noch keine Stage-Daten.</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{# Fahrzeug-Kennzahlen #}
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body text-center">
+                <div class="fs-4 fw-bold text-purple">{{ vs.avgGainHp|round }} PS</div>
+                <div class="small text-muted">Ø Leistungszuwachs</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body text-center">
+                <div class="fs-4 fw-bold text-purple">{{ vs.avgGainNm|round }} Nm</div>
+                <div class="small text-muted">Ø Drehmomentzuwachs</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body text-center">
+                <div class="fs-4 fw-bold text-purple">{{ vs.topStages|length }}</div>
+                <div class="small text-muted">Verschiedene Stages</div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{# ── Rechnungen & Zahlungen Tabellen ── #}
+<div class="row g-4 mb-4">
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-header"><i class="fa fa-file-invoice-dollar me-2"></i>Rechnungen nach Status</div>
+            <div class="card-body p-0">
+                {% if invoices.byStatus is defined and invoices.byStatus|length > 0 %}
+                <table class="table table-sm mb-0">
+                    <thead class="table-light"><tr><th>Status</th><th class="text-end">Anz.</th><th class="text-end">Betrag</th></tr></thead>
+                    <tbody>
+                    {% for row in invoices.byStatus %}
+                        <tr>
+                            <td>{{ row.status is not null ? (row.status.label is defined ? row.status.label() : row.status) : '—' }}</td>
+                            <td class="text-end">{{ row.cnt }}</td>
+                            <td class="text-end">{{ row.gross|number_format(0, ',', '.') }} €</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                    <div class="text-center py-3 text-muted">Noch keine Rechnungen im Zeitraum.</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-header"><i class="fa fa-euro-sign me-2"></i>Zahlungen nach Methode</div>
+            <div class="card-body p-0">
+                {% if payments.byMethod is defined and payments.byMethod|length > 0 %}
+                <table class="table table-sm mb-0">
+                    <thead class="table-light"><tr><th>Methode</th><th class="text-end">Anz.</th><th class="text-end">Betrag</th></tr></thead>
+                    <tbody>
+                    {% for row in payments.byMethod %}
+                        <tr>
+                            <td>{{ row.paymentMethod }}</td>
+                            <td class="text-end">{{ row.cnt }}</td>
+                            <td class="text-end">{{ row.total|number_format(0, ',', '.') }} €</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                    <div class="text-center py-3 text-muted">Noch keine Zahlungen im Zeitraum.</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{# ── Kommunikation ── #}
+{% if this.hasCommunication %}
+{% set comm = this.commStats %}
+<div class="card shadow-sm mb-4">
+    <div class="card-header"><i class="fa fa-envelope me-2"></i>Kommunikation</div>
+    <div class="card-body">
+        <div class="row g-3 text-center">
+            <div class="col"><div class="fw-bold text-success fs-5">{{ comm.sent ?? 0 }}</div><div class="small text-muted">Versendet</div></div>
+            <div class="col"><div class="fw-bold text-danger fs-5">{{ comm.failed ?? 0 }}</div><div class="small text-muted">Fehlgeschlagen</div></div>
+            <div class="col"><div class="fw-bold text-primary fs-5">{{ comm.automationsDone ?? 0 }}</div><div class="small text-muted">Automationen</div></div>
+            <div class="col"><div class="fw-bold text-danger fs-5">{{ comm.automationsFailed ?? 0 }}</div><div class="small text-muted">Auto. Fehler</div></div>
+            <div class="col"><div class="fw-bold text-warning fs-5">{{ comm.openFollowUps ?? 0 }}</div><div class="small text-muted">Offene FU</div></div>
+            <div class="col"><div class="fw-bold text-danger fs-5">{{ comm.overdueFollowUps ?? 0 }}</div><div class="small text-muted">Überfällig</div></div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+</div>{# end attributes wrapper #}

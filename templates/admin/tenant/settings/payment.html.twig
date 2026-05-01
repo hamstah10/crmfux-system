@@ -1,0 +1,147 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block page_title %}Zahlungseinstellungen{% endblock %}
+
+{% block main %}
+<div class="row">
+    <div class="col-12">
+
+        {% for label, messages in app.flashes %}
+            {% for message in messages %}
+                <div class="alert alert-{{ label == 'success' ? 'success' : (label == 'warning' ? 'warning' : 'danger') }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endfor %}
+
+        {# ── Manuell / Überweisung ── #}
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fa fa-university me-2"></i>Manuell / Überweisung</h5>
+                {% if manual.isActive %}
+                    <span class="badge bg-success">Aktiv</span>
+                {% else %}
+                    <span class="badge bg-secondary">Inaktiv</span>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                <p class="text-muted small mb-3">
+                    Kunden sehen diese Bankdaten auf dem Zahlungslink und können die Zahlung manuell bestätigen.
+                </p>
+                <form method="POST">
+                    <input type="hidden" name="section" value="manual">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Bankverbindung</label>
+                        <textarea name="bankDetails" rows="5" class="form-control font-monospace" placeholder="Kontoinhaber: Muster GmbH&#10;IBAN: DE12 3456 7890 1234 5678 90&#10;BIC: DEUTDEDB&#10;Bank: Deutsche Bank">{{ manual.bankDetails }}</textarea>
+                        <div class="form-text">Wird dem Kunden auf der Zahlungsseite angezeigt.</div>
+                    </div>
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" name="manualActive" value="1" id="manualActive" {{ manual.isActive ? 'checked' : '' }}>
+                        <label class="form-check-label" for="manualActive">Manuelle Zahlung aktivieren</label>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm">
+                        <i class="fa fa-save me-1"></i>Speichern
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        {# ── Stripe ── #}
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="fa fa-credit-card me-2"></i>Stripe
+                    <span class="badge bg-secondary ms-2" style="font-size:.7rem">Beta</span>
+                </h5>
+                {% if stripe.isActive %}
+                    <span class="badge bg-success">Aktiv</span>
+                {% else %}
+                    <span class="badge bg-secondary">Inaktiv</span>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                <p class="text-muted small mb-3">
+                    Stripe-Integration für Online-Kartenzahlungen. API-Keys aus Ihrem
+                    <a href="https://dashboard.stripe.com/apikeys" target="_blank" rel="noopener">Stripe Dashboard</a>.
+                </p>
+                <form method="POST">
+                    <input type="hidden" name="section" value="stripe">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Publishable Key</label>
+                            <input type="text" name="stripePublishableKey" class="form-control font-monospace"
+                                   placeholder="pk_live_..." value="{{ stripe.credentialsJson['publishable_key'] ?? '' }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Secret Key</label>
+                            <input type="password" name="stripeSecretKey" class="form-control font-monospace"
+                                   placeholder="sk_live_..." value="{{ stripe.credentialsJson['secret_key'] ?? '' }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Webhook Secret</label>
+                            <input type="password" name="stripeWebhookSecret" class="form-control font-monospace"
+                                   placeholder="whsec_..." value="{{ stripe.webhookSecret ?? '' }}">
+                        </div>
+                    </div>
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" name="stripeActive" value="1" id="stripeActive" {{ stripe.isActive ? 'checked' : '' }}>
+                        <label class="form-check-label" for="stripeActive">Stripe aktivieren</label>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm">
+                        <i class="fa fa-save me-1"></i>Speichern
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        {# ── PayPal ── #}
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="fa fa-paypal me-2"></i>PayPal
+                    <span class="badge bg-secondary ms-2" style="font-size:.7rem">Beta</span>
+                </h5>
+                {% if paypal.isActive %}
+                    <span class="badge bg-success">Aktiv</span>
+                {% else %}
+                    <span class="badge bg-secondary">Inaktiv</span>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                <p class="text-muted small mb-3">
+                    PayPal REST API-Integration. Credentials aus dem
+                    <a href="https://developer.paypal.com/dashboard/" target="_blank" rel="noopener">PayPal Developer Dashboard</a>.
+                </p>
+                <form method="POST">
+                    <input type="hidden" name="section" value="paypal">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Client ID</label>
+                            <input type="text" name="paypalClientId" class="form-control font-monospace"
+                                   placeholder="AYkb..." value="{{ paypal.credentialsJson['client_id'] ?? '' }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Client Secret</label>
+                            <input type="password" name="paypalClientSecret" class="form-control font-monospace"
+                                   placeholder="..." value="{{ paypal.credentialsJson['client_secret'] ?? '' }}">
+                        </div>
+                    </div>
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" name="paypalSandbox" value="1" id="paypalSandbox" {{ paypal.credentialsJson['sandbox'] ?? false ? 'checked' : '' }}>
+                        <label class="form-check-label" for="paypalSandbox">Sandbox-Modus (Testumgebung)</label>
+                    </div>
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" name="paypalActive" value="1" id="paypalActive" {{ paypal.isActive ? 'checked' : '' }}>
+                        <label class="form-check-label" for="paypalActive">PayPal aktivieren</label>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm">
+                        <i class="fa fa-save me-1"></i>Speichern
+                    </button>
+                </form>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

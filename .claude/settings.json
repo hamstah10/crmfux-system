@@ -1,0 +1,30 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(php bin/console asset-map:compile)",
+      "Bash(php bin/console dbal:run-sql ' *)",
+      "Bash(php bin/console dbal:run-sql \"SELECT COUNT\\(*\\) as cnt FROM leads\")",
+      "Bash(php bin/console dbal:run-sql \"SELECT COUNT\\(*\\) as cnt FROM tenants\")",
+      "Bash(php bin/console dbal:run-sql \"SELECT HEX\\(id\\), name FROM tenants\")",
+      "Bash(php bin/console dbal:run-sql \"SELECT HEX\\(tenant_id\\), status, COUNT\\(*\\) FROM leads GROUP BY tenant_id, status\")",
+      "Bash(php bin/console dbal:run-sql \"SELECT COUNT\\(*\\) as quotes FROM quotes; SELECT COUNT\\(*\\) as orders FROM orders; SELECT COUNT\\(*\\) as invoices FROM invoices; SELECT COUNT\\(*\\) as customers FROM customers;\")",
+      "Bash(php bin/console dbal:run-sql \"SELECT MIN\\(created_at\\), MAX\\(created_at\\) FROM leads WHERE tenant_id IS NOT NULL\")",
+      "Bash(php bin/console dbal:run-sql \"SELECT COUNT\\(*\\) as orders FROM orders\")",
+      "Bash(php bin/console dbal:run-sql \"SELECT COUNT\\(*\\) as invoices FROM invoices\")",
+      "Bash(php bin/console dbal:run-sql \"SELECT COUNT\\(*\\) as customers FROM customers\")",
+      "Bash(php bin/console dbal:run-sql \"SELECT COUNT\\(*\\) as payments FROM payments\")",
+      "Bash(xargs cat *)",
+      "Bash(php bin/console dbal:run-sql \"SELECT MIN\\(created_at\\), MAX\\(created_at\\) FROM quotes\")",
+      "Bash(php bin/console dbal:run-sql \"SELECT MIN\\(created_at\\), MAX\\(created_at\\) FROM orders\")",
+      "Bash(php bin/console dbal:run-sql \"SELECT MIN\\(created_at\\), MAX\\(created_at\\) FROM invoices\")",
+      "Bash(php bin/console dbal:run-sql \"SHOW TABLES LIKE 'platform_addons'\")",
+      "Bash(php bin/console dbal:run-sql \"DESCRIBE platform_addons\")",
+      "Bash(php bin/console dbal:run-sql \"SELECT TABLE_NAME FROM information_schema.tables WHERE TABLE_SCHEMA = DATABASE\\(\\) AND TABLE_NAME IN \\('platform_addons','tenant_addons'\\)\")",
+      "Bash(php bin/console doctrine:migrations:version --add 'DoctrineMigrations\\\\Version20260428011843' --no-interaction)",
+      "Bash(php bin/console doctrine:migrations:version --add 'DoctrineMigrations\\\\Version20260428012229' --no-interaction)",
+      "Bash(php bin/console app:seed-pricing-catalog)",
+      "Bash(php -l src/Service/PlatformBilling/MockCheckoutService.php src/Service/PlatformBilling/AccountModuleOverviewService.php src/Controller/Admin/TenantAdmin/AccountModulesController.php)",
+      "Bash(php bin/console debug:container 'App\\\\Controller\\\\Admin\\\\TenantAdmin\\\\AccountModulesController')"
+    ]
+  }
+}

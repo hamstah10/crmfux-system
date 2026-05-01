@@ -1,0 +1,5 @@
+invoices:
+  invoice: "Rechnung"
+  invoice_number: "Rechnungsnummer"
+  due_date: "Fälligkeitsdatum"
+  total: "Gesamt"

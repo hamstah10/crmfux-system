@@ -1,0 +1,192 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+{% block title %}{{ details.engine.name ?? 'Motor' }} — Fahrzeugdatenbank{% endblock %}
+
+{% block main %}
+{% set engine  = details.engine  ?? {} %}
+{% set brand   = details.brand   ?? {} %}
+{% set series  = details.series  ?? {} %}
+{% set stages  = details.stages  ?? [] %}
+{% set ecus    = details.ecus    ?? [] %}
+{% set gearboxes = details.gearboxes ?? [] %}
+{% set stockHp = engine.stock_hp ?? engine.stockHp ?? engine.horsepower ?? null %}
+{% set stockNm = engine.stock_nm ?? engine.stockNm ?? engine.torque ?? null %}
+{% set fuelType = engine.fuel_type ?? engine.fuelType ?? engine.fuel ?? null %}
+{% set displacement = engine.displacement ?? engine.engineDisplacement ?? null %}
+
+{# Kontext-Parameter für Formulare #}
+{% set ctxParams = '&typeId=' ~ (typeId|default('')) ~ '&typeName=' ~ (typeName|default('')|url_encode)
+    ~ '&brandId=' ~ (brandId|default('')) ~ '&brandName=' ~ (brandName|default('')|url_encode)
+    ~ '&seriesId=' ~ (seriesId|default('')) ~ '&seriesName=' ~ (seriesName|default('')|url_encode)
+    ~ '&modelId=' ~ (modelId|default('')) ~ '&modelName=' ~ (modelName|default('')|url_encode) %}
+
+<div class="px-3 py-3">
+
+    {# ── Breadcrumb ─────────────────────────────────────────────── #}
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a href="{{ path('tenant_admin__vehicle_data_search') }}">API Suche</a></li>
+            {% if brandName is defined and brandName %}<li class="breadcrumb-item">{{ brandName }}</li>{% endif %}
+            {% if seriesName is defined and seriesName %}<li class="breadcrumb-item">{{ seriesName }}</li>{% endif %}
+            {% if modelName is defined and modelName %}<li class="breadcrumb-item">{{ modelName }}</li>{% endif %}
+            <li class="breadcrumb-item active">{{ engine.name ?? engineId }}</li>
+        </ol>
+    </nav>
+
+    {# ── Motor-Header ────────────────────────────────────────────── #}
+    <div class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">
+                <i class="fa fa-bolt text-warning me-2"></i>
+                {{ brand.name ?? brandName }} {{ series.name ?? seriesName }} — {{ engine.name ?? engineId }}
+            </h5>
+            <span class="badge bg-secondary">{{ fuelType ?? '' }}</span>
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <div class="text-muted small mb-1">Serienleistung</div>
+                    <div class="fw-bold fs-5">
+                        {% if stockHp %}
+                            {{ stockHp }} PS / {{ stockNm ?? '–' }} Nm
+                        {% else %}–{% endif %}
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-muted small mb-1">Hubraum</div>
+                    <div class="fw-bold">{{ displacement ?? '–' }} ccm</div>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-muted small mb-1">Kraftstoff</div>
+                    <div class="fw-bold">{{ fuelType ?? '–' }}</div>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-muted small mb-1">Motorcode</div>
+                    <div class="fw-bold font-monospace">{{ engine.engine_code ?? engine.engineCode ?? '–' }}</div>
+                </div>
+            </div>
+
+            {# ECUs #}
+            {% if ecus is not empty %}
+            <div class="mt-3 pt-3 border-top">
+                <div class="text-muted small mb-2">Steuergeräte</div>
+                <div class="d-flex flex-wrap gap-2">
+                    {% for ecu in ecus %}
+                        <span class="badge bg-light text-dark border">{{ ecu.name ?? ecu.type ?? ecu.manufacturer ?? 'ECU' }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            {# Getriebe #}
+            {% if gearboxes is not empty %}
+            <div class="mt-2">
+                <div class="text-muted small mb-2">Getriebe</div>
+                <div class="d-flex flex-wrap gap-2">
+                    {% for gb in gearboxes %}
+                        <span class="badge bg-light text-dark border">{{ gb.name ?? gb.type ?? 'Getriebe' }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        {# ── Aktions-Buttons (ohne Stage) ────────────────────────── #}
+        <div class="card-footer bg-light">
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{{ path('tenant_admin__vehicle_data_create_lead') }}?routeName=tenant_admin__vehicle_data_create_lead&engineId={{ engineId }}{{ ctxParams }}"
+                   class="btn btn-success btn-sm">
+                    <i class="fa fa-user-plus me-1"></i> Lead erstellen
+                </a>
+                <a href="{{ path('tenant_admin__vehicle_data_create_vehicle') }}?routeName=tenant_admin__vehicle_data_create_vehicle&engineId={{ engineId }}{{ ctxParams }}"
+                   class="btn btn-primary btn-sm">
+                    <i class="fa fa-car me-1"></i> Fahrzeug erstellen
+                </a>
+                {% if targetId and target == 'vehicle' %}
+                    <a href="{{ path('tenant_admin__vehicle_data_apply_to_vehicle') }}?routeName=tenant_admin__vehicle_data_apply_to_vehicle&engineId={{ engineId }}&vehicleId={{ targetId }}{{ ctxParams }}"
+                       class="btn btn-outline-primary btn-sm">
+                        <i class="fa fa-sync me-1"></i> In Fahrzeug übernehmen
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    {# ── Stage-Karten ────────────────────────────────────────────── #}
+    {% if stages is not empty %}
+    <h6 class="text-muted text-uppercase small fw-semibold mb-3">
+        <i class="fa fa-sliders-h me-1"></i> Tuning-Stufen ({{ stages|length }})
+    </h6>
+    <div class="row g-3 mb-4">
+        {% for stage in stages %}
+        {% set stageId = stage.id ?? stage.stage_id ?? loop.index %}
+        {% set tunedHp = stage.tuned_hp ?? stage.tunedHp ?? stage.hp ?? null %}
+        {% set tunedNm = stage.tuned_nm ?? stage.tunedNm ?? stage.nm ?? null %}
+        {% set stockHp = stage.stock_hp ?? stage.stockHp ?? stage.horsepower ?? (engine.stock_hp ?? engine.stockHp ?? engine.horsepower ?? null) %}
+        {% set stockNm = stage.stock_nm ?? stage.stockNm ?? stage.torque ?? (engine.stock_nm ?? engine.stockNm ?? engine.torque ?? null) %}
+        {% set gainHp  = (tunedHp and stockHp) ? (tunedHp - stockHp) : null %}
+        {% set gainNm  = (tunedNm and stockNm) ? (tunedNm - stockNm) : null %}
+        {% set priceNet = stage.price_net ?? stage.priceNet ?? stage.price ?? null %}
+
+        <div class="col-md-4">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center py-2">
+                    <span class="fw-semibold">{{ stage.name ?? stage.label ?? ('Stage ' ~ loop.index) }}</span>
+                    {% if priceNet %}
+                        <span class="badge bg-warning text-dark">{{ priceNet|number_format(2, ',', '.') }} € netto</span>
+                    {% endif %}
+                </div>
+                <div class="card-body py-3">
+                    <div class="row g-2 text-center mb-2">
+                        <div class="col-6">
+                            <div class="text-muted small">Serie</div>
+                            <div class="fw-bold">{{ stockHp ?? '–' }} PS</div>
+                            <div class="text-muted small">{{ stockNm ?? '–' }} Nm</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-muted small">Tuning</div>
+                            <div class="fw-bold text-success">{{ tunedHp ?? '–' }} PS</div>
+                            <div class="text-muted small text-success">{{ tunedNm ?? '–' }} Nm</div>
+                        </div>
+                    </div>
+                    {% if gainHp or gainNm %}
+                    <div class="text-center mb-2">
+                        <span class="badge bg-success">
+                            +{{ gainHp ?? '?' }} PS / +{{ gainNm ?? '?' }} Nm
+                        </span>
+                    </div>
+                    {% endif %}
+                    {% if stage.description %}
+                        <p class="small text-muted mb-0">{{ stage.description|slice(0, 120) }}{% if stage.description|length > 120 %}…{% endif %}</p>
+                    {% endif %}
+                </div>
+                <div class="card-footer bg-light py-2">
+                    <div class="d-flex flex-wrap gap-1">
+                        <a href="{{ path('tenant_admin__vehicle_data_create_lead') }}?routeName=tenant_admin__vehicle_data_create_lead&engineId={{ engineId }}&stageId={{ stageId }}{{ ctxParams }}"
+                           class="btn btn-outline-success btn-sm flex-fill">
+                            <i class="fa fa-user-plus me-1"></i>Lead
+                        </a>
+                        <a href="{{ path('tenant_admin__vehicle_data_create_vehicle') }}?routeName=tenant_admin__vehicle_data_create_vehicle&engineId={{ engineId }}&stageId={{ stageId }}{{ ctxParams }}"
+                           class="btn btn-outline-primary btn-sm flex-fill">
+                            <i class="fa fa-car me-1"></i>Fahrzeug
+                        </a>
+                        {% if targetId and target == 'quote' %}
+                            <a href="{{ path('tenant_admin__vehicle_data_add_stage_to_quote') }}?routeName=tenant_admin__vehicle_data_add_stage_to_quote&engineId={{ engineId }}&quoteId={{ targetId }}&stageId={{ stageId }}{{ ctxParams }}"
+                               class="btn btn-warning btn-sm flex-fill">
+                                <i class="fa fa-file-invoice me-1"></i>Angebot
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+        <div class="alert alert-info">Für diesen Motor sind keine Tuning-Stufen in der API hinterlegt.</div>
+    {% endif %}
+
+    <a href="{{ path('tenant_admin__vehicle_data_search') }}" class="btn btn-outline-secondary btn-sm">
+        <i class="fa fa-arrow-left me-1"></i> Zurück zur Suche
+    </a>
+</div>
+{% endblock %}

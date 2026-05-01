@@ -1,0 +1,6 @@
+app:
+  save: "Save"
+  cancel: "Cancel"
+  edit: "Edit"
+  delete: "Delete"
+

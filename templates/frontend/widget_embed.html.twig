@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ config.title }}</title>
+<style>
+:root {
+    --tf-primary:    {{ config.primaryColor ?? '#e8472a' }};
+    --tf-secondary:  {{ config.secondaryColor ?? '#1a1a2e' }};
+    --tf-bg:         {{ config.backgroundColor ?? '#ffffff' }};
+    --tf-text:       {{ config.textColor ?? '#1a1a1a' }};
+    --tf-border:     #e2e8f0;
+    --tf-muted:      #64748b;
+    --tf-radius:     8px;
+    --tf-success:    #16a34a;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--tf-bg);
+    color: var(--tf-text);
+    font-size: 15px;
+    line-height: 1.5;
+}
+.tuningflow-widget {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 24px 20px;
+}
+/* Header */
+.tf-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 24px;
+    padding-bottom: 18px;
+    border-bottom: 2px solid var(--tf-primary);
+}
+.tf-logo img { max-height: 48px; width: auto; }
+.tf-title h1 {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--tf-secondary);
+    margin-bottom: 2px;
+}
+.tf-title p { font-size: 0.875rem; color: var(--tf-muted); }
+
+/* Steps indicator */
+.tf-steps {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 24px;
+}
+.tf-step {
+    flex: 1;
+    height: 4px;
+    background: var(--tf-border);
+    border-radius: 2px;
+    transition: background .3s;
+}
+.tf-step.active  { background: var(--tf-primary); }
+.tf-step.done    { background: var(--tf-primary); opacity: .5; }
+
+/* Section headings */
+.tf-section-title {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    color: var(--tf-muted);
+    margin-bottom: 12px;
+}
+
+/* Select / Input */
+.tf-field { margin-bottom: 14px; }
+.tf-label {
+    display: block;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--tf-secondary);
+    margin-bottom: 5px;
+}
+.tf-label .req { color: var(--tf-primary); margin-left: 2px; }
+.tf-select, .tf-input, .tf-textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1.5px solid var(--tf-border);
+    border-radius: var(--tf-radius);
+    font-size: 0.9rem;
+    color: var(--tf-text);
+    background: #fff;
+    appearance: none;
+    transition: border-color .2s;
+    outline: none;
+}
+.tf-select:focus, .tf-input:focus, .tf-textarea:focus {
+    border-color: var(--tf-primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--tf-primary) 15%, transparent);
+}
+.tf-select:disabled { background: #f8fafc; color: #94a3b8; cursor: not-allowed; }
+.tf-select { background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e"); background-repeat: no-repeat; background-position: right 10px center; background-size: 16px; padding-right: 34px; }
+.tf-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 480px) { .tf-row { grid-template-columns: 1fr; } }
+
+/* Performance card */
+.tf-perf-card {
+    background: linear-gradient(135deg, var(--tf-secondary), color-mix(in srgb, var(--tf-secondary) 80%, #2a2a4e));
+    color: #fff;
+    border-radius: var(--tf-radius);
+    padding: 16px;
+    margin-bottom: 20px;
+    display: none;
+}
+.tf-perf-card.visible { display: block; }
+.tf-perf-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: .5px; opacity: .7; margin-bottom: 4px; }
+.tf-perf-name { font-size: 1rem; font-weight: 700; margin-bottom: 12px; }
+.tf-perf-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+@media (max-width: 480px) { .tf-perf-grid { grid-template-columns: repeat(2, 1fr); } }
+.tf-perf-item { text-align: center; background: rgba(255,255,255,.1); border-radius: 6px; padding: 8px 4px; }
+.tf-perf-item .val { font-size: 1.1rem; font-weight: 700; }
+.tf-perf-item .lbl { font-size: 0.65rem; opacity: .7; text-transform: uppercase; }
+.tf-perf-item .val.gain { color: #4ade80; }
+.tf-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.tf-badge { background: rgba(255,255,255,.15); font-size: .7rem; padding: 3px 8px; border-radius: 20px; }
+
+/* Stages */
+.tf-stage-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+.tf-stage-item {
+    border: 1.5px solid var(--tf-border);
+    border-radius: var(--tf-radius);
+    padding: 12px 14px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: border-color .2s, background .2s;
+}
+.tf-stage-item:hover { border-color: var(--tf-primary); background: color-mix(in srgb, var(--tf-primary) 5%, transparent); }
+.tf-stage-item.selected { border-color: var(--tf-primary); background: color-mix(in srgb, var(--tf-primary) 8%, transparent); }
+.tf-stage-item input[type=radio] { width: 18px; height: 18px; accent-color: var(--tf-primary); flex-shrink: 0; }
+.tf-stage-info { flex: 1; }
+.tf-stage-name { font-weight: 600; font-size: .9rem; }
+.tf-stage-sub { font-size: .8rem; color: var(--tf-muted); }
+.tf-stage-price { font-weight: 700; font-size: .9rem; color: var(--tf-primary); white-space: nowrap; }
+
+/* Buttons */
+.tf-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 24px;
+    border-radius: var(--tf-radius);
+    font-size: .95rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: opacity .2s, transform .1s;
+}
+.tf-btn:active { transform: scale(.98); }
+.tf-btn:disabled { opacity: .5; cursor: not-allowed; }
+.tf-btn-primary { background: var(--tf-primary); color: #fff; width: 100%; }
+.tf-btn-primary:hover:not(:disabled) { opacity: .88; }
+.tf-btn-back { background: transparent; border: 1.5px solid var(--tf-border); color: var(--tf-muted); }
+
+/* Loading */
+.tf-loading {
+    display: flex; align-items: center; gap: 8px;
+    font-size: .85rem; color: var(--tf-muted); padding: 6px 0;
+}
+.tf-spinner {
+    width: 16px; height: 16px;
+    border: 2px solid var(--tf-border);
+    border-top-color: var(--tf-primary);
+    border-radius: 50%;
+    animation: tf-spin .7s linear infinite;
+}
+@keyframes tf-spin { to { transform: rotate(360deg); } }
+
+/* Error */
+.tf-error {
+    background: #fef2f2; border: 1px solid #fecaca;
+    color: #b91c1c; border-radius: var(--tf-radius);
+    padding: 10px 14px; font-size: .875rem; margin-bottom: 14px;
+}
+
+/* Privacy */
+.tf-privacy { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 16px; }
+.tf-privacy input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--tf-primary); flex-shrink: 0; margin-top: 2px; }
+.tf-privacy-text { font-size: .8rem; color: var(--tf-muted); line-height: 1.4; }
+.tf-privacy-text a { color: var(--tf-primary); }
+
+/* Success */
+.tf-success {
+    text-align: center;
+    padding: 40px 20px;
+    display: none;
+}
+.tf-success.visible { display: block; }
+.tf-success-icon {
+    width: 64px; height: 64px;
+    background: var(--tf-success);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 20px;
+    font-size: 32px;
+    color: #fff;
+}
+.tf-success h2 { font-size: 1.4rem; color: var(--tf-secondary); margin-bottom: 8px; }
+.tf-success p { color: var(--tf-muted); }
+
+/* Page visibility */
+[data-page] { display: none; }
+[data-page].visible { display: block; }
+
+/* Honeypot */
+.tf-hp { position: absolute; left: -9999px; opacity: 0; pointer-events: none; }
+
+/* Custom CSS slot */
+{{ config.customCss|default('')|raw }}
+</style>
+</head>
+<body>
+<div class="tuningflow-widget">
+
+    {# Header #}
+    <div class="tf-header">
+        {% if config.logoPath %}
+        <div class="tf-logo"><img src="{{ config.logoPath }}" alt="{{ tenant.name }}"></div>
+        {% endif %}
+        <div class="tf-title">
+            <h1>{{ config.title }}</h1>
+            {% if config.subtitle %}<p>{{ config.subtitle }}</p>{% endif %}
+        </div>
+    </div>
+
+    {# Step indicator #}
+    <div class="tf-steps">
+        <div class="tf-step active" id="step-dot-1"></div>
+        <div class="tf-step" id="step-dot-2"></div>
+    </div>
+
+    {# ─── Page 1: Vehicle Selection ─────────────────────────────── #}
+    <div data-page="1" class="visible" id="page-1">
+        <div class="tf-section-title">Fahrzeug konfigurieren</div>
+
+        <div class="tf-field">
+            <label class="tf-label">Fahrzeugtyp</label>
+            <select class="tf-select" id="tf-type"><option value="">Typ wählen…</option></select>
+        </div>
+        <div class="tf-field">
+            <label class="tf-label">Marke</label>
+            <select class="tf-select" id="tf-brand" disabled><option value="">Marke…</option></select>
+        </div>
+        <div class="tf-row">
+            <div class="tf-field">
+                <label class="tf-label">Baureihe</label>
+                <select class="tf-select" id="tf-series" disabled><option value="">Baureihe…</option></select>
+            </div>
+            <div class="tf-field">
+                <label class="tf-label">Modell</label>
+                <select class="tf-select" id="tf-model" disabled><option value="">Modell…</option></select>
+            </div>
+        </div>
+        <div class="tf-field">
+            <label class="tf-label">Motor</label>
+            <select class="tf-select" id="tf-engine" disabled><option value="">Motor…</option></select>
+        </div>
+
+        <div class="tf-loading" id="tf-loading" style="display:none">
+            <div class="tf-spinner"></div> Lade Daten…
+        </div>
+        <div class="tf-error" id="tf-error" style="display:none"></div>
+
+        {# Performance card (shown after engine selected) #}
+        <div class="tf-perf-card" id="tf-perf-card">
+            <div class="tf-perf-label">Ausgewählter Motor</div>
+            <div class="tf-perf-name" id="tf-perf-name"></div>
+            <div class="tf-perf-grid">
+                <div class="tf-perf-item"><div class="val" id="tf-stock-hp">—</div><div class="lbl">Serie PS</div></div>
+                <div class="tf-perf-item"><div class="val gain" id="tf-tuned-hp">—</div><div class="lbl">Tuning PS</div></div>
+                <div class="tf-perf-item"><div class="val" id="tf-stock-nm">—</div><div class="lbl">Serie Nm</div></div>
+                <div class="tf-perf-item"><div class="val gain" id="tf-tuned-nm">—</div><div class="lbl">Tuning Nm</div></div>
+            </div>
+            <div class="tf-badges" id="tf-badges"></div>
+        </div>
+
+        {# Stage selection #}
+        <div id="tf-stages-section" style="display:none">
+            <div class="tf-section-title" style="margin-top:20px">Tuning-Stufe wählen <span style="opacity:.6;font-weight:400">(optional)</span></div>
+            <div class="tf-stage-list" id="tf-stage-list"></div>
+        </div>
+
+        <button class="tf-btn tf-btn-primary" id="tf-btn-next" disabled>
+            Weiter zur Kontaktaufnahme →
+        </button>
+    </div>
+
+    {# ─── Page 2: Contact Form ────────────────────────────────────── #}
+    <div data-page="2" id="page-2">
+        <div class="tf-section-title">Ihre Kontaktdaten</div>
+        <div class="tf-error" id="tf-form-error" style="display:none"></div>
+
+        <div class="tf-row">
+            <div class="tf-field">
+                <label class="tf-label">Vorname</label>
+                <input class="tf-input" type="text" name="firstName" placeholder="Max">
+            </div>
+            <div class="tf-field">
+                <label class="tf-label">Nachname <span class="req">*</span></label>
+                <input class="tf-input" type="text" name="lastName" required placeholder="Mustermann">
+            </div>
+        </div>
+
+        <div class="tf-field">
+            <label class="tf-label">Firma</label>
+            <input class="tf-input" type="text" name="companyName" placeholder="Mustermann GmbH (optional)">
+        </div>
+
+        {% if config.collectEmail %}
+        <div class="tf-field">
+            <label class="tf-label">E-Mail{% if config.requireEmail %} <span class="req">*</span>{% endif %}</label>
+            <input class="tf-input" type="email" name="email" placeholder="max@beispiel.de" {{ config.requireEmail ? 'required' : '' }}>
+        </div>
+        {% endif %}
+
+        {% if config.collectPhone %}
+        <div class="tf-field">
+            <label class="tf-label">Telefon{% if config.requirePhone %} <span class="req">*</span>{% endif %}</label>
+            <input class="tf-input" type="tel" name="phone" placeholder="+49 123 456789" {{ config.requirePhone ? 'required' : '' }}>
+        </div>
+        {% endif %}
+
+        {% if config.collectVin %}
+        <div class="tf-field">
+            <label class="tf-label">FIN / VIN</label>
+            <input class="tf-input" type="text" name="vin" placeholder="17-stellige Fahrzeugidentnummer" maxlength="17">
+        </div>
+        {% endif %}
+
+        {% if config.collectLicensePlate %}
+        <div class="tf-field">
+            <label class="tf-label">Kennzeichen</label>
+            <input class="tf-input" type="text" name="licensePlate" placeholder="z.B. MU-TF-123">
+        </div>
+        {% endif %}
+
+        {% if config.collectMileage %}
+        <div class="tf-field">
+            <label class="tf-label">Kilometerstand</label>
+            <input class="tf-input" type="number" name="mileage" placeholder="z.B. 85000" min="0">
+        </div>
+        {% endif %}
+
+        <div class="tf-field">
+            <label class="tf-label">Nachricht / Anmerkungen</label>
+            <textarea class="tf-textarea" name="message" rows="3" placeholder="Haben Sie weitere Fragen oder Anmerkungen?"></textarea>
+        </div>
+
+        {# Honeypot — never filled by real users #}
+        <div class="tf-hp" aria-hidden="true">
+            <input type="text" name="website" tabindex="-1" autocomplete="off">
+        </div>
+        <input type="hidden" name="_formTime" id="tf-form-time" value="">
+
+        {% if config.requirePrivacyConsent %}
+        <div class="tf-privacy">
+            <input type="checkbox" name="privacyAccepted" id="tf-privacy" required>
+            <label class="tf-privacy-text" for="tf-privacy">
+                {% if config.privacyText %}
+                    {{ config.privacyText|raw }}
+                {% else %}
+                    Ich habe die
+                    {% if config.privacyUrl %}
+                        <a href="{{ config.privacyUrl }}" target="_blank" rel="noopener">Datenschutzerklärung</a>
+                    {% else %}
+                        Datenschutzerklärung
+                    {% endif %}
+                    gelesen und akzeptiere sie. <span class="req">*</span>
+                {% endif %}
+            </label>
+        </div>
+        {% endif %}
+
+        <div style="display:flex;gap:12px;margin-top:4px">
+            <button class="tf-btn tf-btn-back" id="tf-btn-back" type="button">← Zurück</button>
+            <button class="tf-btn tf-btn-primary" id="tf-btn-submit" type="button" style="flex:1">
+                {{ config.buttonText }}
+            </button>
+        </div>
+    </div>
+
+    {# ─── Success ────────────────────────────────────────────────── #}
+    <div class="tf-success" id="tf-success">
+        <div class="tf-success-icon">✓</div>
+        <h2>{{ config.successTitle ?? 'Anfrage gesendet!' }}</h2>
+        <p>{{ config.successMessage ?? 'Vielen Dank! Wir melden uns in Kürze bei Ihnen.' }}</p>
+    </div>
+
+</div>
+
+<script>
+(function() {
+    const SLUG = '{{ tenantSlug|e('js') }}';
+    const BASE = '/api/widget/' + SLUG;
+    const REQUIRE_PRIVACY = {{ config.requirePrivacyConsent ? 'true' : 'false' }};
+
+    // State
+    let currentPage = 1;
+    let vehicleState = { typeId: null, typeName: null, brandId: null, brandName: null, seriesId: null, seriesName: null, modelId: null, modelName: null, engineId: null, engineName: null };
+    let engineDetails = null;
+    let selectedStageId = null;
+
+    // DOM refs
+    const sel = {
+        type: document.getElementById('tf-type'),
+        brand: document.getElementById('tf-brand'),
+        series: document.getElementById('tf-series'),
+        model: document.getElementById('tf-model'),
+        engine: document.getElementById('tf-engine'),
+    };
+    const loading       = document.getElementById('tf-loading');
+    const errBox        = document.getElementById('tf-error');
+    const formErrBox    = document.getElementById('tf-form-error');
+    const perfCard      = document.getElementById('tf-perf-card');
+    const stagesSection = document.getElementById('tf-stages-section');
+    const stageList     = document.getElementById('tf-stage-list');
+    const btnNext       = document.getElementById('tf-btn-next');
+    const btnBack       = document.getElementById('tf-btn-back');
+    const btnSubmit     = document.getElementById('tf-btn-submit');
+    const page1         = document.getElementById('page-1');
+    const page2         = document.getElementById('page-2');
+    const successDiv    = document.getElementById('tf-success');
+
+    // Set form timestamp for anti-spam
+    document.getElementById('tf-form-time').value = Math.floor(Date.now() / 1000);
+
+    // ── Utilities ──────────────────────────────────────────────────
+    const showLoading = v => { loading.style.display = v ? 'flex' : 'none'; };
+    const showError   = msg => { errBox.textContent = msg; errBox.style.display = msg ? 'block' : 'none'; };
+    const showFormError = msg => { formErrBox.textContent = msg; formErrBox.style.display = msg ? 'block' : 'none'; };
+    const enable  = el => { el.disabled = false; };
+    const disable = el => { el.disabled = true; };
+    const reset   = (el, ph) => { el.innerHTML = `<option value="">${ph}…</option>`; disable(el); };
+
+    const fetchJson = async url => {
+        showLoading(true);
+        showError('');
+        try {
+            const r = await fetch(url);
+            const d = await r.json();
+            if (!r.ok || d.error) throw new Error(d.message || 'Fehler beim Laden der Daten.');
+            return d;
+        } catch(e) {
+            showError(e.message);
+            throw e;
+        } finally {
+            showLoading(false);
+        }
+    };
+
+    const populate = (el, items) => {
+        items.forEach(item => {
+            const o = document.createElement('option');
+            o.value = item.id;
+            o.textContent = item.name || item.id;
+            el.appendChild(o);
+        });
+    };
+
+    const selectedText = el => el.options[el.selectedIndex]?.textContent?.trim() || '';
+
+    // ── Cascade ────────────────────────────────────────────────────
+    sel.type.addEventListener('change', async () => {
+        vehicleState.typeId = sel.type.value; vehicleState.typeName = selectedText(sel.type);
+        reset(sel.brand, 'Marke'); reset(sel.series, 'Baureihe'); reset(sel.model, 'Modell'); reset(sel.engine, 'Motor');
+        perfCard.classList.remove('visible'); stagesSection.style.display = 'none';
+        btnNext.disabled = true;
+        if (!sel.type.value) return;
+        try { const d = await fetchJson(BASE + '/vehicle-data/brands/' + sel.type.value); populate(sel.brand, d.data || []); enable(sel.brand); } catch(e) {}
+    });
+
+    sel.brand.addEventListener('change', async () => {
+        vehicleState.brandId = sel.brand.value; vehicleState.brandName = selectedText(sel.brand);
+        reset(sel.series, 'Baureihe'); reset(sel.model, 'Modell'); reset(sel.engine, 'Motor');
+        perfCard.classList.remove('visible'); stagesSection.style.display = 'none'; btnNext.disabled = true;
+        if (!sel.brand.value) return;
+        try { const d = await fetchJson(BASE + '/vehicle-data/series/' + sel.brand.value); populate(sel.series, d.data || []); enable(sel.series); } catch(e) {}
+    });
+
+    sel.series.addEventListener('change', async () => {
+        vehicleState.seriesId = sel.series.value; vehicleState.seriesName = selectedText(sel.series);
+        reset(sel.model, 'Modell'); reset(sel.engine, 'Motor');
+        perfCard.classList.remove('visible'); stagesSection.style.display = 'none'; btnNext.disabled = true;
+        if (!sel.series.value) return;
+        try { const d = await fetchJson(BASE + '/vehicle-data/models/' + sel.series.value); populate(sel.model, d.data || []); enable(sel.model); } catch(e) {}
+    });
+
+    sel.model.addEventListener('change', async () => {
+        vehicleState.modelId = sel.model.value; vehicleState.modelName = selectedText(sel.model);
+        reset(sel.engine, 'Motor'); perfCard.classList.remove('visible'); stagesSection.style.display = 'none'; btnNext.disabled = true;
+        if (!sel.model.value) return;
+        try { const d = await fetchJson(BASE + '/vehicle-data/engines/' + sel.model.value); populate(sel.engine, d.data || []); enable(sel.engine); } catch(e) {}
+    });
+
+    sel.engine.addEventListener('change', async () => {
+        vehicleState.engineId = sel.engine.value; vehicleState.engineName = selectedText(sel.engine);
+        perfCard.classList.remove('visible'); stagesSection.style.display = 'none'; selectedStageId = null; engineDetails = null;
+        btnNext.disabled = !sel.engine.value;
+        if (!sel.engine.value) return;
+        try {
+            const d = await fetchJson(BASE + '/vehicle-data/engine-details/' + sel.engine.value);
+            engineDetails = d.data || {};
+            renderPerf(engineDetails);
+            renderStages(engineDetails.stages || []);
+            btnNext.disabled = false;
+        } catch(e) {}
+    });
+
+    // ── Render performance card ────────────────────────────────────
+    function renderPerf(details) {
+        perfCard.classList.add('visible');
+        const engine = details.engine || {};
+        const brand  = vehicleState.brandName || details.brand?.name || '';
+        const model  = vehicleState.modelName || details.model?.name || '';
+        document.getElementById('tf-perf-name').textContent = [brand, model, vehicleState.engineName].filter(Boolean).join(' · ');
+        document.getElementById('tf-stock-hp').textContent = details.stockHp ? details.stockHp + ' PS' : '—';
+        document.getElementById('tf-tuned-hp').textContent = details.tunedHp ? details.tunedHp + ' PS' : '—';
+        document.getElementById('tf-stock-nm').textContent = details.stockNm ? details.stockNm + ' Nm' : '—';
+        document.getElementById('tf-tuned-nm').textContent = details.tunedNm ? details.tunedNm + ' Nm' : '—';
+
+        const badges = document.getElementById('tf-badges');
+        badges.innerHTML = '';
+        const addBadge = v => { if (!v) return; const s = document.createElement('span'); s.className = 'tf-badge'; s.textContent = v; badges.appendChild(s); };
+        addBadge(details.fuelType);
+        addBadge(details.gearboxType);
+        if (details.displacement) addBadge(details.displacement + ' ccm');
+        if ((details.stages || []).length) addBadge((details.stages.length) + ' Tuning-Stufen');
+    }
+
+    // ── Render stage list ──────────────────────────────────────────
+    function renderStages(stages) {
+        if (!stages.length) { stagesSection.style.display = 'none'; return; }
+        stagesSection.style.display = 'block';
+        stageList.innerHTML = '';
+
+        stages.forEach((stage, i) => {
+            const id      = stage.id ?? stage.stage_id ?? i;
+            const name    = stage.name ?? stage.label ?? ('Stage ' + (i + 1));
+            const tunedHp = stage.tuned_hp ?? stage.tunedHp ?? null;
+            const tunedNm = stage.tuned_nm ?? stage.tunedNm ?? null;
+            const price   = stage.price_net ?? stage.priceNet ?? stage.price ?? null;
+            const stockHp = engineDetails?.stockHp ?? null;
+            const gainHp  = (tunedHp && stockHp) ? '+' + (tunedHp - stockHp) + ' PS' : null;
+
+            const sub = [tunedHp ? tunedHp + ' PS' : null, tunedNm ? tunedNm + ' Nm' : null, gainHp].filter(Boolean).join(' / ');
+
+            const item = document.createElement('label');
+            item.className = 'tf-stage-item';
+            item.innerHTML = `
+                <input type="radio" name="stageSelect" value="${id}">
+                <div class="tf-stage-info">
+                    <div class="tf-stage-name">${name}</div>
+                    ${sub ? `<div class="tf-stage-sub">${sub}</div>` : ''}
+                </div>
+                ${price ? `<div class="tf-stage-price">${parseFloat(price).toLocaleString('de-DE', {minimumFractionDigits: 2})} € netto</div>` : ''}
+            `;
+            item.querySelector('input').addEventListener('change', () => {
+                document.querySelectorAll('.tf-stage-item').forEach(el => el.classList.remove('selected'));
+                item.classList.add('selected');
+                selectedStageId = id;
+            });
+            stageList.appendChild(item);
+        });
+    }
+
+    // ── Navigation ─────────────────────────────────────────────────
+    btnNext.addEventListener('click', () => {
+        if (!vehicleState.engineId) return;
+        page1.classList.remove('visible');
+        page2.classList.add('visible');
+        currentPage = 2;
+        document.getElementById('step-dot-1').className = 'tf-step done';
+        document.getElementById('step-dot-2').className = 'tf-step active';
+        // Auto-resize for iframe
+        sendResize();
+    });
+
+    btnBack.addEventListener('click', () => {
+        page2.classList.remove('visible');
+        page1.classList.add('visible');
+        currentPage = 1;
+        document.getElementById('step-dot-1').className = 'tf-step active';
+        document.getElementById('step-dot-2').className = 'tf-step';
+        showFormError('');
+        sendResize();
+    });
+
+    // ── Submit ─────────────────────────────────────────────────────
+    btnSubmit.addEventListener('click', async () => {
+        showFormError('');
+
+        const inputs = page2.querySelectorAll('input, textarea, select');
+        const get = name => { const el = page2.querySelector(`[name="${name}"]`); return el ? el.value.trim() : ''; };
+
+        const firstName  = get('firstName');
+        const lastName   = get('lastName');
+        const companyName = get('companyName');
+        const email      = get('email');
+        const phone      = get('phone');
+        const privacyCb  = page2.querySelector('[name="privacyAccepted"]');
+
+        if (!firstName && !lastName && !companyName) {
+            showFormError('Bitte Namen oder Firmennamen angeben.'); return;
+        }
+        if (!email && !phone) {
+            showFormError('Bitte E-Mail oder Telefonnummer angeben.'); return;
+        }
+        if (REQUIRE_PRIVACY && privacyCb && !privacyCb.checked) {
+            showFormError('Bitte die Datenschutzbestimmungen akzeptieren.'); return;
+        }
+
+        // Build selected stage data
+        let stageData = null;
+        if (selectedStageId && engineDetails?.stages) {
+            const stage = engineDetails.stages.find(s => String(s.id ?? s.stage_id) === String(selectedStageId));
+            if (stage) {
+                stageData = {
+                    id: selectedStageId,
+                    name: stage.name ?? stage.label ?? '',
+                    tunedHp: stage.tuned_hp ?? stage.tunedHp ?? null,
+                    tunedNm: stage.tuned_nm ?? stage.tunedNm ?? null,
+                    priceNet: stage.price_net ?? stage.priceNet ?? stage.price ?? null,
+                };
+            }
+        }
+
+        const vehicleSelection = {
+            ...vehicleState,
+            stockHp: engineDetails?.stockHp ?? null,
+            stockNm: engineDetails?.stockNm ?? null,
+            tunedHp: stageData?.tunedHp ?? engineDetails?.tunedHp ?? null,
+            tunedNm: stageData?.tunedNm ?? engineDetails?.tunedNm ?? null,
+            fuelType: engineDetails?.fuelType ?? null,
+            gearboxType: engineDetails?.gearboxType ?? null,
+            rawEngineDetails: engineDetails,
+        };
+
+        const payload = {
+            firstName, lastName, companyName,
+            email, phone,
+            mobile: get('mobile'),
+            message: get('message'),
+            vin: get('vin'),
+            licensePlate: get('licensePlate'),
+            mileage: get('mileage') || null,
+            privacyAccepted: privacyCb ? privacyCb.checked : false,
+            website: get('website'), // honeypot
+            _formTime: document.getElementById('tf-form-time').value,
+            sourceUrl: window.location.href,
+            referrerUrl: document.referrer || null,
+            vehicleSelection,
+            stageSelection: stageData,
+        };
+
+        btnSubmit.disabled = true;
+        btnSubmit.textContent = 'Sende…';
+
+        try {
+            const r = await fetch(BASE + '/lead', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+            });
+            const d = await r.json();
+
+            if (!r.ok || d.error) {
+                showFormError(d.message || 'Ein Fehler ist aufgetreten. Bitte versuchen Sie es erneut.');
+                btnSubmit.disabled = false;
+                btnSubmit.textContent = '{{ config.buttonText|e('js') }}';
+                return;
+            }
+
+            // Success
+            page2.classList.remove('visible');
+            successDiv.classList.add('visible');
+            document.querySelectorAll('.tf-step').forEach(s => { s.className = 'tf-step done'; });
+            sendResize();
+
+            {% if config.redirectUrl %}
+            setTimeout(() => { window.top.location.href = '{{ config.redirectUrl|e('js') }}'; }, 2500);
+            {% endif %}
+        } catch(e) {
+            showFormError('Verbindungsfehler. Bitte versuchen Sie es erneut.');
+            btnSubmit.disabled = false;
+            btnSubmit.textContent = '{{ config.buttonText|e('js') }}';
+        }
+    });
+
+    // ── Resize notification for iframe host ────────────────────────
+    function sendResize() {
+        const h = document.body.scrollHeight;
+        try { window.parent.postMessage({ type: 'tuningflow-resize', height: h }, '*'); } catch(e) {}
+    }
+
+    // Load initial types
+    (async () => {
+        try {
+            const d = await fetchJson(BASE + '/vehicle-data/types');
+            populate(sel.type, d.data || []);
+        } catch(e) {}
+    })();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block page_title %}Lexoffice Zuordnung{% endblock %}
+
+{% block main %}
+    <div class="content-panel">
+        <h3 style="margin-bottom:8px">{{ tenant.name }} <small style="opacity:.7">({{ tenant.slug }})</small></h3>
+        <p style="margin:0 0 16px;color:#666">Lexoffice-Integration für diesen Tenant zentral im Superadmin verwalten.</p>
+
+        <form method="post">
+            <input type="hidden" name="_token" value="{{ csrf_token('superadmin_manage_lexoffice_' ~ tenant.id) }}">
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:900px">
+                <div>
+                    <label for="apiKey"><strong>API-Key</strong></label>
+                    <input id="apiKey" name="apiKey" type="password" placeholder="Neuen API-Key eingeben (optional)" style="width:100%;padding:10px;border:1px solid #ccc;border-radius:6px;margin-top:6px">
+                    {% if maskedApiKey %}
+                        <div style="margin-top:6px;color:#666;font-size:12px">Aktuell hinterlegt: <code>{{ maskedApiKey }}</code></div>
+                    {% endif %}
+                </div>
+
+                <div>
+                    <label><strong>Status</strong></label>
+                    <div style="margin-top:10px">
+                        <label style="display:flex;gap:8px;align-items:center">
+                            <input type="checkbox" name="isActive" value="1" {% if integration.status == 'active' %}checked{% endif %}>
+                            Lexoffice-Integration aktiv
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div style="margin-top:14px;color:#555;font-size:13px">
+                <div>Provider: <strong>{{ integration.provider.label }}</strong></div>
+                <div>Letzter Erfolg: <strong>{{ integration.lastSuccessAt ? integration.lastSuccessAt|date('d.m.Y H:i:s') : 'Noch keiner' }}</strong></div>
+                <div>Letzter Fehler: <strong>{{ integration.lastErrorAt ? integration.lastErrorAt|date('d.m.Y H:i:s') : 'Keiner' }}</strong></div>
+                {% if integration.lastErrorMessage %}
+                    <div>Fehlermeldung: <strong>{{ integration.lastErrorMessage }}</strong></div>
+                {% endif %}
+            </div>
+
+            <div style="margin-top:18px;display:flex;gap:8px;flex-wrap:wrap">
+                <button type="submit" class="btn btn-primary">Speichern</button>
+                <button type="submit" name="testConnection" value="1" class="btn btn-secondary">Verbindung testen</button>
+                <a href="{{ back_url }}" class="btn btn-light">Zurück zum Tenant</a>
+            </div>
+        </form>
+    </div>
+{% endblock %}

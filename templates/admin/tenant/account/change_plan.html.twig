@@ -1,0 +1,96 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block page_title %}Paket wechseln — {{ plan.name }}{% endblock %}
+
+{% block main %}
+
+<div style="max-width:760px">
+    <a href="/app?routeName=tenant_admin__account_modules" style="color:#888;font-size:12px;text-decoration:none">← Zurück zur Modulübersicht</a>
+
+    <h2 style="font-size:24px;color:#fff;margin:16px 0 4px">Paketwechsel: {{ data.currentPlan ? data.currentPlan.name : '—' }} → {{ plan.name }}</h2>
+    <div style="color:#888;font-size:13px;margin-bottom:24px">{{ plan.description }}</div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px">
+        <div style="background:#1a1a2e;border:1px solid #2a2a3e;border-radius:10px;padding:18px">
+            <div style="color:#888;font-size:11px;text-transform:uppercase;letter-spacing:.4px;margin-bottom:8px">Aktuelles Paket</div>
+            <div style="font-size:18px;font-weight:600;color:#aaa;margin-bottom:8px">{{ data.currentPlan ? data.currentPlan.name : '—' }}</div>
+            <div style="font-size:24px;font-weight:700;color:#aaa">
+                {% if data.currentTotal %}{{ data.currentTotal.gross|number_format(2, ',', '.') }} €{% else %}—{% endif %}
+            </div>
+            <div style="color:#666;font-size:11px">/ Monat</div>
+        </div>
+        <div style="background:#1a1a2e;border:1px solid #22c55e;border-radius:10px;padding:18px">
+            <div style="color:#22c55e;font-size:11px;text-transform:uppercase;letter-spacing:.4px;margin-bottom:8px">Neues Paket</div>
+            <div style="font-size:18px;font-weight:600;color:#fff;margin-bottom:8px">{{ plan.name }}</div>
+            <div style="font-size:24px;font-weight:700;color:#22c55e">
+                {% if plan.monthlyPriceNet %}{{ data.newPrice.gross|number_format(2, ',', '.') }} €{% else %}individuell{% endif %}
+            </div>
+            <div style="color:#666;font-size:11px">/ Monat</div>
+        </div>
+    </div>
+
+    {% if data.newModules|length > 0 %}
+    <div style="background:#1a1a2e;border:1px solid #2a2a3e;border-radius:10px;padding:20px;margin-bottom:16px">
+        <h3 style="color:#22c55e;font-size:13px;margin:0 0 12px;text-transform:uppercase;letter-spacing:.4px">Neue Module mit diesem Paket</h3>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:8px">
+            {% for m in data.newModules %}
+            <div style="background:#0a0a18;border:1px solid #1a3a20;border-radius:6px;padding:10px;display:flex;align-items:center;gap:8px">
+                {% if m.icon %}<i class="fas {{ m.icon }}" style="color:{{ m.color ?? '#22c55e' }}"></i>{% endif %}
+                <span style="color:#ddd;font-size:13px">{{ m.name }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    {% if data.oldLimits|length > 0 or data.newLimits|length > 0 %}
+    <div style="background:#1a1a2e;border:1px solid #2a2a3e;border-radius:10px;padding:20px;margin-bottom:16px">
+        <h3 style="color:#aaa;font-size:13px;margin:0 0 12px;text-transform:uppercase;letter-spacing:.4px">Limits-Vergleich</h3>
+        <table style="width:100%;border-collapse:collapse;font-size:13px">
+            <thead>
+                <tr style="border-bottom:1px solid #2a2a3e;color:#666">
+                    <th style="text-align:left;padding:6px 0">Limit</th>
+                    <th style="text-align:right;padding:6px 0">Alt</th>
+                    <th style="text-align:right;padding:6px 0">Neu</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% set all_keys = data.oldLimits|keys|merge(data.newLimits|keys) %}
+                {% for k in all_keys|filter(v => v in data.newLimits|keys or v in data.oldLimits|keys) %}
+                {% set label = {
+                    'users':'Benutzer',
+                    'leadsPerMonth':'Leads/Monat',
+                    'vehicles':'Fahrzeuge',
+                    'quotesPerMonth':'Angebote/Monat',
+                    'invoicesPerMonth':'Rechnungen/Monat',
+                    'apiRequestsPerMonth':'API-Aufrufe/Monat',
+                    'storageGb':'Speicher (GB)',
+                    'widgetDomains':'Widget-Domains'
+                }[k]|default(k) %}
+                <tr style="border-bottom:1px solid #1a1a2e">
+                    <td style="padding:8px 0;color:#aaa">{{ label }}</td>
+                    <td style="padding:8px 0;color:#666;text-align:right">{{ data.oldLimits[k]|default('—') }}</td>
+                    <td style="padding:8px 0;color:#22c55e;text-align:right;font-weight:600">{{ data.newLimits[k]|default('—') }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+
+    {% if data.setupFee > 0 %}
+    <div style="background:#2a1f00;border:1px solid #5a3e00;border-radius:8px;padding:14px;margin-bottom:16px;color:#f59e0b;font-size:13px">
+        <strong>Setup-Gebühr für dieses Paket:</strong> {{ data.setupFee|number_format(2, ',', '.') }} €
+    </div>
+    {% endif %}
+
+    <a href="/app/account/modules/change-plan/{{ plan.key }}/checkout" style="display:inline-block;background:#e8472a;color:#fff;text-decoration:none;padding:12px 24px;border-radius:6px;font-size:14px;font-weight:600">
+        Weiter zur Bestätigung →
+    </a>
+
+    <div style="background:#0a1a14;border:1px solid #1a3a20;border-radius:8px;padding:14px;color:#94a3b8;font-size:12px;margin-top:16px">
+        <strong style="color:#22c55e">ℹ Demo-Modus:</strong> Es wird keine echte Zahlung ausgelöst.
+    </div>
+</div>
+
+{% endblock %}

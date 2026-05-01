@@ -1,0 +1,98 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block page_title %}Checkout (Demo){% endblock %}
+
+{% block main %}
+{% set itemKey = mode == 'addon' ? addon.addonKey : module.key %}
+{% set itemName = mode == 'addon' ? addon.name : module.name %}
+
+<div style="max-width:720px">
+    {% if mode == 'plan' %}
+        <a href="/app/account/modules/change-plan/{{ plan.key }}" style="color:#888;font-size:12px;text-decoration:none">← Zurück</a>
+    {% elseif mode == 'addon' %}
+        <a href="/app/account/modules/upgrade/{{ addon.addonKey }}" style="color:#888;font-size:12px;text-decoration:none">← Zurück</a>
+    {% else %}
+        <a href="/app/account/modules/upgrade/{{ module.key }}" style="color:#888;font-size:12px;text-decoration:none">← Zurück</a>
+    {% endif %}
+
+    <h2 style="font-size:24px;color:#fff;margin:16px 0 4px">Bestellung bestätigen</h2>
+    <div style="color:#888;font-size:13px;margin-bottom:24px">Demo-Checkout — keine echte Zahlung</div>
+
+    <div style="background:#1a1a2e;border:1px solid #2a2a3e;border-radius:12px;padding:24px;margin-bottom:16px">
+        <h3 style="color:#aaa;font-size:13px;text-transform:uppercase;letter-spacing:.4px;margin:0 0 14px">Zusammenfassung</h3>
+
+        {% if mode == 'plan' %}
+            {% if data.currentPlan %}
+            <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #2a2a3e;color:#aaa;font-size:14px">
+                <span>Aktuelles Paket</span>
+                <span>{{ data.currentPlan.name }} · {{ data.currentTotal ? (data.currentTotal.gross|number_format(2, ',', '.')) : '—' }} €</span>
+            </div>
+            {% endif %}
+            <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #2a2a3e;color:#fff;font-size:14px;font-weight:600">
+                <span>Neues Paket</span>
+                <span>{{ plan.name }} · {{ data.newPrice.gross|number_format(2, ',', '.') }} €</span>
+            </div>
+            {% if data.newModules|length > 0 %}
+            <div style="padding:12px 0;color:#22c55e;font-size:13px">
+                <strong>Neue Module ({{ data.newModules|length }}):</strong>
+                {% for m in data.newModules %}<div style="margin-left:12px;color:#94a3b8">• {{ m.name }}</div>{% endfor %}
+            </div>
+            {% endif %}
+            {% if data.setupFee > 0 %}
+            <div style="display:flex;justify-content:space-between;padding:8px 0;color:#fb923c;font-size:14px">
+                <span>Setup-Gebühr (heute fällig)</span>
+                <span>{{ data.setupFee|number_format(2, ',', '.') }} €</span>
+            </div>
+            {% endif %}
+
+        {% else %}
+            <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #2a2a3e;color:#aaa;font-size:14px">
+                <span>Aktuelles Paket</span>
+                <span>{{ data.subscription and data.subscription.plan ? data.subscription.plan.name : '—' }} · {{ data.currentTotal ? (data.currentTotal.gross|number_format(2, ',', '.')) : '0,00' }} €</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #2a2a3e;color:#fff;font-size:14px;font-weight:600">
+                <span>Neue Erweiterung</span>
+                <span>{{ itemName }} · {{ data.modulePrice.gross|number_format(2, ',', '.') }} € / Monat</span>
+            </div>
+            {% if data.setupFee > 0 %}
+            <div style="display:flex;justify-content:space-between;padding:8px 0;color:#fb923c;font-size:14px">
+                <span>Setup einmalig (heute fällig)</span>
+                <span>{{ data.setupFee|number_format(2, ',', '.') }} €</span>
+            </div>
+            {% endif %}
+            {% if data.newTotal %}
+            <div style="display:flex;justify-content:space-between;padding:12px 0 0;color:#22c55e;font-size:16px;font-weight:700;border-top:1px solid #2a2a3e;margin-top:8px">
+                <span>Neue monatliche Summe</span>
+                <span>{{ data.newTotal.gross|number_format(2, ',', '.') }} €</span>
+            </div>
+            {% endif %}
+        {% endif %}
+    </div>
+
+    <div style="background:#1a1a2e;border:1px solid #2a2a3e;border-radius:12px;padding:24px;margin-bottom:16px">
+        <h3 style="color:#aaa;font-size:13px;text-transform:uppercase;letter-spacing:.4px;margin:0 0 14px">Zahlungsoption</h3>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(140px, 1fr));gap:8px">
+            {% for label, icon in {'Rechnung':'fa-file-invoice','SEPA':'fa-university','Kreditkarte':'fa-credit-card','PayPal':'fa-paypal'} %}
+            <div style="background:#0a0a18;border:1px solid #2a2a3e;border-radius:8px;padding:14px;text-align:center;cursor:not-allowed;opacity:.6">
+                <i class="fas {{ icon }}" style="color:#5096ff;font-size:20px"></i>
+                <div style="color:#aaa;font-size:12px;margin-top:6px">{{ label }}</div>
+                <div style="color:#666;font-size:10px;margin-top:2px">Demo</div>
+            </div>
+            {% endfor %}
+        </div>
+        <div style="color:#666;font-size:11px;margin-top:12px">Zahlungsoptionen sind nur Demo-Platzhalter.</div>
+    </div>
+
+    <form method="POST" action="{% if mode == 'plan' %}/app/account/modules/change-plan/{{ plan.key }}/confirm{% else %}/app/account/modules/checkout/{{ itemKey }}/confirm{% endif %}" style="display:flex;gap:12px">
+        <button type="submit" style="background:#e8472a;color:#fff;border:0;padding:14px 28px;border-radius:6px;font-size:14px;font-weight:700;cursor:pointer;flex:1">
+            {% if mode == 'plan' %}Paketwechsel im Demo-Modus bestätigen{% else %}Erweiterung jetzt aktivieren{% endif %}
+        </button>
+        <a href="/app?routeName=tenant_admin__account_modules" style="background:#2a2a3e;color:#aaa;text-decoration:none;padding:14px 24px;border-radius:6px;font-size:14px">Abbrechen</a>
+    </form>
+
+    <div style="background:#0a1a14;border:1px solid #1a3a20;border-radius:8px;padding:14px;color:#94a3b8;font-size:12px;margin-top:16px">
+        <strong style="color:#22c55e">ℹ Demo-Modus:</strong> Mit dem Klick wird das {% if mode == 'plan' %}Paket gewechselt{% else %}Modul aktiviert{% endif %}, aber es wird keine echte Zahlung ausgelöst.
+    </div>
+</div>
+
+{% endblock %}

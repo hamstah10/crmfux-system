@@ -1,0 +1,74 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% set item = mode is defined and mode == 'addon' ? addon : module %}
+{% set itemKey = mode is defined and mode == 'addon' ? addon.addonKey : module.key %}
+{% block page_title %}Erweiterung buchen — {{ item.name }}{% endblock %}
+
+{% block main %}
+
+<div style="max-width:720px">
+    <a href="/app?routeName=tenant_admin__account_modules" style="color:#888;font-size:12px;text-decoration:none">← Zurück zur Modulübersicht</a>
+
+    <div style="background:#1a1a2e;border:1px solid #2a2a3e;border-radius:12px;padding:24px;margin-top:16px">
+        <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px">
+            {% if module is defined and module.icon %}<i class="fas {{ module.icon }}" style="color:{{ module.color ?? '#5096ff' }};font-size:32px"></i>{% endif %}
+            <div>
+                <div style="font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.4px">
+                    {% if module is defined and module.category %}{{ module.category.label() }}{% elseif addon is defined and addon.category %}{{ addon.category }}{% else %}Erweiterung{% endif %}
+                </div>
+                <h2 style="font-size:24px;color:#fff;margin:4px 0 0">{{ item.name }}</h2>
+            </div>
+        </div>
+
+        <div style="color:#aaa;line-height:1.6;font-size:14px;margin-bottom:24px">
+            {% if module is defined %}{{ module.description ?? module.shortDescription }}{% else %}{{ addon.description }}{% endif %}
+        </div>
+
+        <div style="background:#0a0a18;border-radius:8px;padding:16px;margin-bottom:24px">
+            <div style="display:flex;justify-content:space-between;color:#aaa;font-size:13px;margin-bottom:8px">
+                <span>Monatlich (netto)</span>
+                <span style="color:#ddd;font-weight:600">{{ data.modulePrice.net|number_format(2, ',', '.') }} €</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;color:#aaa;font-size:13px;margin-bottom:8px">
+                <span>Monatlich (brutto, inkl. MwSt.)</span>
+                <span style="color:#ddd;font-weight:600">{{ data.modulePrice.gross|number_format(2, ',', '.') }} €</span>
+            </div>
+            {% if data.setupFee > 0 %}
+            <div style="display:flex;justify-content:space-between;color:#fb923c;font-size:13px;margin-bottom:8px">
+                <span>Setup-Gebühr (einmalig, netto)</span>
+                <span style="font-weight:600">{{ data.setupFee|number_format(2, ',', '.') }} €</span>
+            </div>
+            {% endif %}
+            {% if data.currentTotal %}
+            <hr style="border:0;border-top:1px solid #2a2a3e;margin:12px 0">
+            <div style="display:flex;justify-content:space-between;color:#888;font-size:12px;margin-bottom:4px">
+                <span>Aktuelle monatliche Summe</span>
+                <span>{{ data.currentTotal.gross|number_format(2, ',', '.') }} €</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;color:#22c55e;font-size:16px;font-weight:700;margin-top:8px">
+                <span>Neue monatliche Summe</span>
+                <span>{{ data.newTotal.gross|number_format(2, ',', '.') }} €</span>
+            </div>
+            {% endif %}
+        </div>
+
+        {% if data.missingDeps %}
+        <div style="background:#2a0a0a;border:1px solid #5a1a1a;border-radius:8px;padding:14px;margin-bottom:16px;color:#f87171;font-size:13px">
+            <strong>⚠ Abhängigkeit fehlt:</strong> Bitte zuerst diese Module aktivieren: <strong>{{ data.missingDeps|join(', ') }}</strong>
+        </div>
+        <a href="/app?routeName=tenant_admin__account_modules" style="display:inline-block;background:#444;color:#aaa;text-decoration:none;padding:10px 20px;border-radius:6px;font-size:14px">Benötigtes Modul zuerst buchen</a>
+        {% elseif data.canBook %}
+        <a href="/app/account/modules/checkout/{{ itemKey }}" style="display:inline-block;background:#e8472a;color:#fff;text-decoration:none;padding:12px 24px;border-radius:6px;font-size:14px;font-weight:600">
+            Weiter zur Bestätigung →
+        </a>
+        {% else %}
+        <div style="color:#888;font-size:13px">Dieses Modul ist aktuell nicht buchbar.</div>
+        {% endif %}
+    </div>
+
+    <div style="background:#0a1a14;border:1px solid #1a3a20;border-radius:8px;padding:14px;color:#94a3b8;font-size:12px;margin-top:16px">
+        <strong style="color:#22c55e">ℹ Demo-Modus:</strong> Es wird keine echte Zahlung ausgelöst.
+    </div>
+</div>
+
+{% endblock %}

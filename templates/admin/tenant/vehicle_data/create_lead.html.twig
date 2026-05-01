@@ -1,0 +1,104 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+{% block title %}Lead aus Fahrzeugdaten erstellen{% endblock %}
+
+{% block main %}
+{% set engine = dto.rawEngineDetails.engine ?? {} %}
+
+<div class="px-3 py-3" style="max-width: 800px;">
+    <h5 class="mb-1"><i class="fa fa-user-plus text-success me-2"></i>Lead erstellen</h5>
+    <p class="text-muted small mb-4">
+        {{ dto.brandName }} {{ dto.modelName }} — {{ dto.engineName }}
+        {% if dto.hasStage %} · Stage: <strong>{{ dto.stageName }}</strong>{% endif %}
+    </p>
+
+    {# Fehler #}
+    {% if errors is not empty %}
+        <div class="alert alert-danger py-2">
+            {% for err in errors %}<div>{{ err }}</div>{% endfor %}
+        </div>
+    {% endif %}
+
+    <form method="POST">
+        {# Versteckte API-Felder #}
+        <input type="hidden" name="stageId"   value="{{ dto.stageId ?? '' }}">
+        <input type="hidden" name="typeId"    value="{{ dto.typeId }}">
+        <input type="hidden" name="typeName"  value="{{ dto.typeName }}">
+        <input type="hidden" name="brandId"   value="{{ dto.brandId }}">
+        <input type="hidden" name="brandName" value="{{ dto.brandName }}">
+        <input type="hidden" name="seriesId"  value="{{ dto.seriesId }}">
+        <input type="hidden" name="seriesName" value="{{ dto.seriesName }}">
+        <input type="hidden" name="modelId"   value="{{ dto.modelId }}">
+        <input type="hidden" name="modelName" value="{{ dto.modelName }}">
+
+        {# Fahrzeugdaten Übersicht #}
+        <div class="card border-0 bg-light mb-4">
+            <div class="card-body py-2">
+                <div class="row g-2 small">
+                    <div class="col-4"><span class="text-muted">Marke:</span> <strong>{{ dto.brandName }}</strong></div>
+                    <div class="col-4"><span class="text-muted">Modell:</span> <strong>{{ dto.modelName }}</strong></div>
+                    <div class="col-4"><span class="text-muted">Motor:</span> <strong>{{ dto.engineName }}</strong></div>
+                    {% if dto.stockHp %}<div class="col-4"><span class="text-muted">Serie:</span> <strong>{{ dto.stockHp }} PS / {{ dto.stockNm }} Nm</strong></div>{% endif %}
+                    {% if dto.tunedHp %}<div class="col-4"><span class="text-muted">Tuning:</span> <strong class="text-success">{{ dto.tunedHp }} PS / {{ dto.tunedNm }} Nm</strong></div>{% endif %}
+                    {% if dto.stageName %}<div class="col-4"><span class="text-muted">Stage:</span> <strong>{{ dto.stageName }}</strong></div>{% endif %}
+                </div>
+            </div>
+        </div>
+
+        {# Kontakt #}
+        <div class="row g-3 mb-3">
+            <div class="col-md-6">
+                <label class="form-label form-label-sm">Vorname</label>
+                <input type="text" name="firstName" class="form-control form-control-sm {{ errors.name is defined ? 'is-invalid' : '' }}" value="{{ app.request.request.get('firstName') }}">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label form-label-sm">Nachname</label>
+                <input type="text" name="lastName" class="form-control form-control-sm {{ errors.name is defined ? 'is-invalid' : '' }}" value="{{ app.request.request.get('lastName') }}">
+                {% if errors.name is defined %}<div class="invalid-feedback">{{ errors.name }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+                <label class="form-label form-label-sm">Firma <span class="text-muted">(optional)</span></label>
+                <input type="text" name="companyName" class="form-control form-control-sm" value="{{ app.request.request.get('companyName') }}">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label form-label-sm">E-Mail</label>
+                <input type="email" name="email" class="form-control form-control-sm {{ errors.contact is defined ? 'is-invalid' : '' }}" value="{{ app.request.request.get('email') }}">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label form-label-sm">Telefon</label>
+                <input type="tel" name="phone" class="form-control form-control-sm {{ errors.contact is defined ? 'is-invalid' : '' }}" value="{{ app.request.request.get('phone') }}">
+                {% if errors.contact is defined %}<div class="invalid-feedback">{{ errors.contact }}</div>{% endif %}
+            </div>
+        </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-md-6">
+                <label class="form-label form-label-sm">Gewünschter Service</label>
+                <input type="text" name="requestedService" class="form-control form-control-sm"
+                       value="{{ app.request.request.get('requestedService') ?? (dto.stageName ? 'Chiptuning ' ~ dto.stageName : 'Chiptuning') }}">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label form-label-sm">Budget <span class="text-muted">(optional, €)</span></label>
+                <input type="number" name="budget" class="form-control form-control-sm" min="0" step="50"
+                       value="{{ app.request.request.get('budget') }}">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label form-label-sm">Quelle</label>
+                <select name="source" class="form-select form-select-sm">
+                    <option value="vehicle_api">Fahrzeugdatenbank</option>
+                    <option value="manual">Manuell</option>
+                    <option value="website">Website</option>
+                    <option value="phone">Telefon</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-success btn-sm">
+                <i class="fa fa-user-plus me-1"></i> Lead erstellen
+            </button>
+            <a href="{{ path('tenant_admin__vehicle_data_engine_details') }}?routeName=tenant_admin__vehicle_data_engine_details&engineId={{ app.request.get('engineId') ?? '' }}"
+               class="btn btn-outline-secondary btn-sm">Abbrechen</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

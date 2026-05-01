@@ -1,0 +1,127 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block page_title %}Dashboard{% endblock %}
+
+{% block main %}
+
+{# ── Stat-Karten ─────────────────────────────────────────────────── #}
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:28px">
+
+    {% set cards = [
+        { label: 'Leads gesamt',   value: leads ?? 0,              sub: (new_leads ?? 0) ~ ' neu',          color: '#e8472a' },
+        { label: 'Kunden',         value: customers ?? 0,           sub: (vehicles ?? 0) ~ ' Fahrzeuge',     color: '#e8472a' },
+        { label: 'Offene Angebote',value: open_quotes ?? 0,         sub: '',                                  color: '#f59e0b' },
+        { label: 'Offene Aufträge',value: open_orders ?? 0,         sub: (open_payments ?? 0) ~ ' unbezahlt',color: '#3b82f6' },
+        { label: 'Termine heute',  value: appointments_today ?? 0,  sub: '',                                  color: '#10b981' },
+        { label: 'Follow-ups',     value: (followups_overdue ?? 0) + (followups_today ?? 0), sub: (followups_overdue ?? 0) ~ ' überfällig', color: (followups_overdue ?? 0) > 0 ? '#ef4444' : '#10b981' },
+    ] %}
+
+    {% for c in cards %}
+    <div style="background:var(--color-sidebar-bg,#1a1a2e);border:1px solid var(--color-border,#2a2a3e);border-radius:10px;padding:18px">
+        <div style="color:#888;font-size:11px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">{{ c.label }}</div>
+        <div style="font-size:30px;font-weight:700;color:{{ c.color }}">{{ c.value }}</div>
+        {% if c.sub %}<div style="font-size:12px;color:#666;margin-top:3px">{{ c.sub }}</div>{% endif %}
+    </div>
+    {% endfor %}
+
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+
+    {# ── Nächste Termine ─────────────────────────────────────────── #}
+    <div>
+        <h3 style="font-size:12px;color:#aaa;margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px">
+            <i class="fa fa-calendar-alt me-1"></i>Nächste Termine
+        </h3>
+        {% if upcoming_appointments is defined and upcoming_appointments|length > 0 %}
+            {% for apt in upcoming_appointments %}
+            <div style="background:var(--color-sidebar-bg,#1a1a2e);border:1px solid var(--color-border,#2a2a3e);border-radius:8px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+                <div>
+                    <div style="font-weight:600;font-size:13px">{{ apt.title }}</div>
+                    <div style="color:#666;font-size:11px;margin-top:2px">
+                        {{ apt.type.label() }} • {{ apt.customer ? apt.customer.fullName : (apt.lead ? apt.lead.fullName : '–') }}
+                    </div>
+                </div>
+                <div style="color:#e8472a;font-size:12px;font-weight:600;white-space:nowrap;margin-left:12px">
+                    {{ apt.scheduledAt|date('d.m. H:i') }}
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div style="color:#555;font-size:13px;padding:12px 0">Keine bevorstehenden Termine.</div>
+        {% endif %}
+    </div>
+
+    {# ── Fällige Follow-ups ──────────────────────────────────────── #}
+    <div>
+        <h3 style="font-size:12px;color:#aaa;margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px">
+            <i class="fa fa-tasks me-1"></i>Fällige Follow-ups
+        </h3>
+        {% if due_followups is defined and due_followups|length > 0 %}
+            {% for f in due_followups %}
+            <div style="background:var(--color-sidebar-bg,#1a1a2e);border:1px solid {{ f.overdue ? '#ef4444' : 'var(--color-border,#2a2a3e)' }};border-radius:8px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+                <div>
+                    <div style="font-weight:600;font-size:13px">{{ f.title }}</div>
+                    <div style="color:#666;font-size:11px;margin-top:2px">
+                        {% if f.lead %}Lead: {{ f.lead.fullName }}{% elseif f.customer %}Kunde: {{ f.customer.fullName }}{% endif %}
+                    </div>
+                </div>
+                <div style="font-size:12px;font-weight:600;white-space:nowrap;margin-left:12px;color:{{ f.overdue ? '#ef4444' : '#f59e0b' }}">
+                    {{ f.overdue ? 'Überfällig' : f.dueAt|date('d.m.') }}
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div style="color:#555;font-size:13px;padding:12px 0">Keine offenen Follow-ups.</div>
+        {% endif %}
+    </div>
+
+</div>
+
+{# ── Widget-Anfragen (nur wenn Modul aktiv) ────────────────────── #}
+{% if has_widget is defined and has_widget %}
+<div style="margin-top:28px">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:20px">
+        <div style="background:var(--color-sidebar-bg,#1a1a2e);border:1px solid var(--color-border,#2a2a3e);border-radius:10px;padding:18px">
+            <div style="color:#888;font-size:11px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Widget-Leads heute</div>
+            <div style="font-size:30px;font-weight:700;color:#8b5cf6">{{ widget_leads_today ?? 0 }}</div>
+        </div>
+        <div style="background:var(--color-sidebar-bg,#1a1a2e);border:1px solid var(--color-border,#2a2a3e);border-radius:10px;padding:18px">
+            <div style="color:#888;font-size:11px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Widget-Leads diese Woche</div>
+            <div style="font-size:30px;font-weight:700;color:#8b5cf6">{{ widget_leads_week ?? 0 }}</div>
+        </div>
+    </div>
+
+    {% if widget_submissions_recent is defined and widget_submissions_recent|length > 0 %}
+    <h3 style="font-size:12px;color:#aaa;margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px">
+        <i class="fa fa-inbox me-1"></i>Letzte Widget-Anfragen
+    </h3>
+    {% for ws in widget_submissions_recent %}
+    <div style="background:var(--color-sidebar-bg,#1a1a2e);border:1px solid var(--color-border,#2a2a3e);border-radius:8px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <div>
+            <div style="font-weight:600;font-size:13px">
+                {% set p = ws.payload %}
+                {{ (p.firstName ?? '') ~ ' ' ~ (p.lastName ?? '') | trim ?: (p.companyName ?? 'Anonym') }}
+                {% set vehicle = ws.vehicleSelection ?? {} %}
+                {% set vehicleBrand = vehicle.brandName ?? vehicle.make ?? '' %}
+                {% set vehicleModel = vehicle.modelName ?? vehicle.model ?? '' %}
+                {% if vehicleBrand or vehicleModel %}
+                    <span style="color:#666;font-weight:400"> · {{ vehicleBrand }} {{ vehicleModel }}</span>
+                {% endif %}
+            </div>
+            <div style="color:#666;font-size:11px;margin-top:2px">{{ ws.sourceUrl }}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px">
+            <span style="font-size:11px;padding:2px 8px;border-radius:20px;
+                background:{{ ws.status == 'lead_created' ? '#16a34a' : (ws.status == 'spam' ? '#4b5563' : (ws.status == 'failed' ? '#dc2626' : '#0284c7')) }};color:#fff;white-space:nowrap">
+                {{ ws.statusLabel }}
+            </span>
+            <div style="color:#666;font-size:11px;white-space:nowrap">{{ ws.createdAt|date('d.m. H:i') }}</div>
+        </div>
+    </div>
+    {% endfor %}
+    {% endif %}
+</div>
+{% endif %}
+
+{% endblock %}

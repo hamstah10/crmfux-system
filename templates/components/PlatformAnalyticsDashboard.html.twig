@@ -1,0 +1,162 @@
+<div {{ attributes }}>
+
+{# Zeitraumfilter #}
+<div class="btn-group btn-group-sm mb-4" role="group">
+    {% for preset, label in {'this_month': 'Monat', 'last_month': 'Vormonat', 'this_year': 'Jahr', 'last_7_days': '7 Tage'} %}
+    <button type="button"
+            class="btn {{ range == preset ? 'btn-primary' : 'btn-outline-secondary' }}"
+            data-action="live#action"
+            data-live-action-param="changeRange"
+            data-live-range-param="{{ preset }}">{{ label }}</button>
+    {% endfor %}
+</div>
+
+{% set ov = this.overview %}
+{% set rev = this.revenueStats %}
+
+{# ── SaaS KPIs ── #}
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="card border-0 bg-success bg-opacity-10">
+            <div class="card-body text-center p-3">
+                <div class="fs-4 fw-bold text-success">{{ ov.mrr|number_format(0, ',', '.') }} €</div>
+                <div class="small text-muted">MRR</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 bg-success bg-opacity-10">
+            <div class="card-body text-center p-3">
+                <div class="fs-4 fw-bold text-success">{{ ov.arr|number_format(0, ',', '.') }} €</div>
+                <div class="small text-muted">ARR</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 bg-primary bg-opacity-10">
+            <div class="card-body text-center p-3">
+                <div class="fs-4 fw-bold text-primary">{{ ov.active }}</div>
+                <div class="small text-muted">Aktive Tenants</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 bg-warning bg-opacity-10">
+            <div class="card-body text-center p-3">
+                <div class="fs-4 fw-bold text-warning">{{ ov.trial }}</div>
+                <div class="small text-muted">Trial</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 bg-danger bg-opacity-10">
+            <div class="card-body text-center p-3">
+                <div class="fs-4 fw-bold text-danger">{{ rev.openInvoices }}</div>
+                <div class="small text-muted">Offene Rechnungen</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 bg-danger bg-opacity-10">
+            <div class="card-body text-center p-3">
+                <div class="fs-4 fw-bold text-danger">{{ rev.overdueInvoices }}</div>
+                <div class="small text-muted">Überfällig</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 bg-secondary bg-opacity-10">
+            <div class="card-body text-center p-3">
+                <div class="fs-4 fw-bold text-secondary">{{ ov.churnRate }} %</div>
+                <div class="small text-muted">Churn Rate</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 bg-info bg-opacity-10">
+            <div class="card-body text-center p-3">
+                <div class="fs-4 fw-bold text-info">{{ ov.newTenants }}</div>
+                <div class="small text-muted">Neue Tenants</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{# Charts #}
+<div class="row g-4 mb-4">
+    <div class="col-md-8">
+        <div class="card shadow-sm">
+            <div class="card-header"><i class="fa fa-chart-line me-2"></i>SaaS-Umsatz über Zeit</div>
+            <div class="card-body">
+                {% if rev.overTime is defined and rev.overTime|length > 0 %}
+                    {{ render_chart(this.revenueChart) }}
+                {% else %}
+                    <div class="text-center py-4 text-muted">Noch keine Umsatzdaten im Zeitraum.</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow-sm">
+            <div class="card-header"><i class="fa fa-puzzle-piece me-2"></i>Module-Nutzung</div>
+            <div class="card-body">
+                {{ render_chart(this.moduleChart) }}
+            </div>
+        </div>
+    </div>
+</div>
+
+{# Nutzungsstatistiken #}
+{% set usage = this.usageStats %}
+{% set api = this.apiStats %}
+<div class="row g-4 mb-4">
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-header"><i class="fa fa-chart-bar me-2"></i>Plattformnutzung im Zeitraum</div>
+            <div class="card-body">
+                <table class="table table-sm">
+                    <tr><td>Leads erstellt</td><td class="text-end fw-bold">{{ usage.leadsTotal }}</td></tr>
+                    <tr><td>Aufträge erstellt</td><td class="text-end fw-bold">{{ usage.ordersTotal }}</td></tr>
+                    <tr><td>Rechnungen erstellt</td><td class="text-end fw-bold">{{ usage.invoicesTotal }}</td></tr>
+                    <tr><td>Widget-Leads</td><td class="text-end fw-bold">{{ usage.widgetLeads }}</td></tr>
+                    <tr><td>Aktive Tenants gesamt</td><td class="text-end fw-bold">{{ usage.activeTenants }}</td></tr>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-header"><i class="fa fa-plug me-2"></i>API-Verbindungen</div>
+            <div class="card-body">
+                <table class="table table-sm">
+                    <tr><td>Gesamt</td><td class="text-end fw-bold">{{ api.total }}</td></tr>
+                    <tr><td>Verbunden</td><td class="text-end fw-bold text-success">{{ api.active }}</td></tr>
+                    <tr><td>Mit Fehler</td><td class="text-end fw-bold {{ api.errors > 0 ? 'text-danger' : '' }}">{{ api.errors }}</td></tr>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+{# Module-Stats Tabelle #}
+<div class="card shadow-sm mb-4">
+    <div class="card-header"><i class="fa fa-toggle-on me-2"></i>Module-Aktivierung</div>
+    <div class="card-body p-0">
+        <table class="table table-sm mb-0">
+            <thead class="table-light"><tr><th>Modul</th><th>Key</th><th class="text-end">Tenants</th></tr></thead>
+            <tbody>
+            {% for row in this.moduleStats %}
+            <tr>
+                <td>{{ row.name }}</td>
+                <td><code>{{ row.key }}</code></td>
+                <td class="text-end">
+                    <span class="badge bg-{{ row.count > 0 ? 'primary' : 'secondary' }}">{{ row.count }}</span>
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+</div>

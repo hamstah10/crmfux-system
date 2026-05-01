@@ -1,0 +1,41 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block page_title %}Website-Lead beantworten{% endblock %}
+
+{% block main %}
+<div class="content-panel">
+    <div style="max-width:900px;margin:0 auto;">
+        <div style="margin-bottom:16px;">
+            <a href="{{ backUrl }}" class="btn btn-secondary btn-sm">Zurück zum Lead</a>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <strong>Antwort an {{ lead.displayName ?: 'Lead' }}</strong>
+            </div>
+            <div class="card-body">
+                <p class="text-muted" style="margin-bottom:14px;">
+                    Empfänger: <strong>{{ lead.email }}</strong>
+                </p>
+
+                <form method="post">
+                    <div class="mb-3">
+                        <label class="form-label" for="subject">Betreff</label>
+                        <input type="text" id="subject" name="subject" class="form-control" value="{{ app.request.request.get('subject') ?: defaultSubject }}" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="message">Nachricht</label>
+                        <textarea id="message" name="message" rows="10" class="form-control" required>{{ app.request.request.get('message') }}</textarea>
+                    </div>
+
+                    <div style="display:flex;gap:10px;">
+                        <button type="submit" class="btn btn-primary">Antwort senden</button>
+                        <a href="{{ backUrl }}" class="btn btn-light">Abbrechen</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

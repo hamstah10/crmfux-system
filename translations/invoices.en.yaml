@@ -1,0 +1,5 @@
+invoices:
+  invoice: "Invoice"
+  invoice_number: "Invoice number"
+  due_date: "Due date"
+  total: "Total"

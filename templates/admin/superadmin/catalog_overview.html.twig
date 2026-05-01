@@ -1,0 +1,36 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block content_title %}Katalog Uebersicht{% endblock %}
+
+{% block main %}
+    <table class="table datagrid">
+        <thead>
+        <tr>
+            <th>Tenant</th>
+            <th>Produkte gesamt</th>
+            <th>Produkte</th>
+            <th>Dienstleistungen</th>
+            <th>Aktive Items</th>
+            <th>Oeffentliche Items</th>
+            <th>Letzte Aenderung</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for row in rows %}
+            <tr>
+                <td>{{ row.tenantName }}</td>
+                <td>{{ row.totalItems }}</td>
+                <td>{{ row.products }}</td>
+                <td>{{ row.services }}</td>
+                <td>{{ row.activeItems }}</td>
+                <td>{{ row.publicItems }}</td>
+                <td>{{ row.lastChangedAt ? row.lastChangedAt|date('d.m.Y H:i') : '-' }}</td>
+            </tr>
+        {% else %}
+            <tr>
+                <td colspan="7">Keine Daten vorhanden.</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}

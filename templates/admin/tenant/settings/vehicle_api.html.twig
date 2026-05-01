@@ -1,0 +1,78 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block title %}Fahrzeugdaten-API Einstellungen{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <style>
+        .tf-wrap { max-width: 980px; margin: 16px auto; padding: 0 8px; }
+        .tf-card { border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; background: var(--body-bg); }
+        .row { display: flex; flex-wrap: wrap; gap: 12px; }
+        .col-md-6, .col-md-3 { flex: 1 1 300px; }
+        .form-control { width: 100%; border-radius: 8px; border: 1px solid #394155; background: #0f1320; color: #f9fafb; padding: 10px; }
+        .form-label { display: block; margin-bottom: 6px; font-weight: 600; }
+        .btn { border-radius: 8px; border: 1px solid #3b82f6; background: #2563eb; color: #fff; padding: 10px 14px; cursor: pointer; }
+        .alert { padding: 10px 12px; border-radius: 8px; margin-bottom: 12px; }
+        .alert-warning { background: #3f2d14; border: 1px solid #7c5b1f; color: #fde68a; }
+        hr { border-color: #2b3140; margin: 16px 0; }
+    </style>
+{% endblock %}
+
+{% block main %}
+<div class="tf-wrap">
+<div class="tf-card">
+    <h2>Vehicle-API Einstellungen</h2>
+    {% if not moduleActive %}
+        <div class="alert alert-warning">Das Modul <strong>vehicle_api</strong> ist für diesen Tenant nicht aktiv.</div>
+    {% endif %}
+
+    <form method="post">
+        <div class="row">
+            <div class="col-md-6">
+                <label class="form-label">Base URL</label>
+                <input class="form-control" name="baseUrl" value="{{ connection.baseUrl }}" {% if not moduleActive %}disabled{% endif %}>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Token-ID</label>
+                <input class="form-control" name="tokenId" value="{{ connection.tokenId }}" {% if not moduleActive %}disabled{% endif %}>
+                <small class="text-muted">Maskiert: {{ maskedTokenId ?: '-' }}</small>
+            </div>
+        </div>
+
+        <div class="row mt-3">
+            <div class="col-md-6">
+                <label class="form-label">API Token (neu)</label>
+                <input class="form-control" type="password" name="apiToken" value="" {% if not moduleActive %}disabled{% endif %}>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Context-Key</label>
+                <input class="form-control" name="contextKey" value="{{ connection.contextKey }}" {% if not moduleActive %}disabled{% endif %}>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Pool-Key</label>
+                <input class="form-control" name="poolKey" value="{{ connection.poolKey }}" {% if not moduleActive %}disabled{% endif %}>
+            </div>
+        </div>
+
+        <div class="row mt-3">
+            <div class="col-md-3 form-check">
+                <input type="checkbox" class="form-check-input" id="isActive" name="isActive" value="1" {% if connection.isActive %}checked{% endif %} {% if not moduleActive %}disabled{% endif %}>
+                <label for="isActive" class="form-check-label">Verbindung aktiv</label>
+            </div>
+            <div class="col-md-3 form-check">
+                <input type="checkbox" class="form-check-input" id="testConnection" name="testConnection" value="1" {% if not moduleActive %}disabled{% endif %}>
+                <label for="testConnection" class="form-check-label">Nach Speichern testen</label>
+            </div>
+        </div>
+
+        <hr>
+        <p>Status: <strong>{{ connection.status }}</strong></p>
+        <p>Letzter Erfolg: {{ connection.lastSuccessAt ? connection.lastSuccessAt|date('d.m.Y H:i') : '-' }}</p>
+        <p>Letzter Fehler: {{ connection.lastErrorAt ? connection.lastErrorAt|date('d.m.Y H:i') : '-' }}</p>
+        <p>Fehlermeldung: {{ connection.lastErrorMessage ?: '-' }}</p>
+
+        <button class="btn" {% if not moduleActive %}disabled{% endif %}>Speichern</button>
+    </form>
+</div>
+</div>
+{% endblock %}

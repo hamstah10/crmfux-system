@@ -1,0 +1,40 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block page_title %}Übersetzungs-Health{% endblock %}
+
+{% block main %}
+<div style="display:flex;flex-direction:column;gap:14px">
+    {% for row in rows %}
+    <div style="background:#1a1a2e;border:1px solid #2a2a3e;border-radius:10px;padding:14px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+            <strong>{{ row.domain }}</strong>
+            <span style="font-size:12px;color:#94a3b8">de: {{ row.deCount }} · en: {{ row.enCount }}</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+            <div>
+                <div style="font-size:12px;color:#cbd5e1;margin-bottom:6px">Fehlt in `{{ row.en }}`</div>
+                {% if row.missingInEn is empty %}
+                    <div style="color:#22c55e;font-size:12px">Keine fehlenden Keys</div>
+                {% else %}
+                    <div style="max-height:180px;overflow:auto;background:#0b1020;border:1px solid #334155;border-radius:8px;padding:8px;font-family:monospace;font-size:12px;color:#fda4af">
+                        {% for key in row.missingInEn %}{{ key }}<br>{% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+            <div>
+                <div style="font-size:12px;color:#cbd5e1;margin-bottom:6px">Fehlt in `{{ row.de }}`</div>
+                {% if row.missingInDe is empty %}
+                    <div style="color:#22c55e;font-size:12px">Keine fehlenden Keys</div>
+                {% else %}
+                    <div style="max-height:180px;overflow:auto;background:#0b1020;border:1px solid #334155;border-radius:8px;padding:8px;font-family:monospace;font-size:12px;color:#fda4af">
+                        {% for key in row.missingInDe %}{{ key }}<br>{% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% else %}
+        <div style="color:#94a3b8">Keine `*.de.yaml` Dateien gefunden.</div>
+    {% endfor %}
+</div>
+{% endblock %}

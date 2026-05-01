@@ -1,0 +1,78 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+{% block title %}Stage ins Angebot übernehmen{% endblock %}
+
+{% block main %}
+<div class="px-3 py-3" style="max-width: 700px;">
+    <h5 class="mb-1"><i class="fa fa-file-invoice text-warning me-2"></i>Stage als Angebotsposition</h5>
+    <p class="text-muted small mb-4">
+        Angebot: <strong>{{ quote.quoteNumber ?? quote.id }}</strong>
+        {% if quote.customer %} · Kunde: {{ quote.customer.displayName }}{% endif %}
+    </p>
+
+    {% if priceError %}
+        <div class="alert alert-warning py-2">
+            <i class="fa fa-exclamation-triangle me-1"></i> {{ priceError }}
+        </div>
+    {% endif %}
+
+    {# Vorschau der Position #}
+    <div class="card border-0 bg-light mb-4">
+        <div class="card-body py-3">
+            <div class="fw-semibold mb-1">
+                Chiptuning {{ dto.stageName ?? 'Stage' }} – {{ dto.brandName }} {{ dto.modelName }} {{ dto.engineName }}
+            </div>
+            {% if dto.stockHp and dto.tunedHp %}
+            <div class="small text-muted">
+                Softwareoptimierung von {{ dto.stockHp }} PS / {{ dto.stockNm }} Nm auf ca.
+                <strong class="text-success">{{ dto.tunedHp }} PS / {{ dto.tunedNm }} Nm</strong>
+                {% if dto.powerGainHp %}<span class="badge bg-success ms-1">+{{ dto.powerGainHp }} PS</span>{% endif %}
+            </div>
+            {% endif %}
+            {% if dto.priceNet %}
+            <div class="small mt-1">API-Preis: <strong>{{ dto.priceNet|number_format(2, ',', '.') }} € netto</strong></div>
+            {% endif %}
+        </div>
+    </div>
+
+    <form method="POST">
+        <input type="hidden" name="stageId"    value="{{ dto.stageId ?? '' }}">
+        <input type="hidden" name="typeId"     value="{{ dto.typeId }}">
+        <input type="hidden" name="typeName"   value="{{ dto.typeName }}">
+        <input type="hidden" name="brandId"    value="{{ dto.brandId }}">
+        <input type="hidden" name="brandName"  value="{{ dto.brandName }}">
+        <input type="hidden" name="seriesId"   value="{{ dto.seriesId }}">
+        <input type="hidden" name="seriesName" value="{{ dto.seriesName }}">
+        <input type="hidden" name="modelId"    value="{{ dto.modelId }}">
+        <input type="hidden" name="modelName"  value="{{ dto.modelName }}">
+
+        <div class="mb-4">
+            <label class="form-label fw-semibold">
+                Preis netto (€) <span class="text-danger">*</span>
+            </label>
+            {% if dto.priceNet %}
+                <div class="input-group input-group-sm">
+                    <input type="number" name="priceNet" class="form-control" step="0.01" min="0"
+                           value="{{ dto.priceNet }}">
+                    <span class="input-group-text">€ netto</span>
+                </div>
+                <div class="form-text">Vorausgefüllt aus API — kann angepasst werden.</div>
+            {% else %}
+                <div class="input-group input-group-sm">
+                    <input type="number" name="priceNet" class="form-control {{ priceError ? 'is-invalid' : '' }}"
+                           step="0.01" min="0" required placeholder="z.B. 699.00">
+                    <span class="input-group-text">€ netto</span>
+                </div>
+                <div class="form-text">Die API liefert für diese Stage keinen Preis — bitte manuell eingeben.</div>
+            {% endif %}
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-warning btn-sm">
+                <i class="fa fa-plus me-1"></i> Position hinzufügen
+            </button>
+            <a href="{{ path('tenant_admin__quote_detail', {entityId: quote.id}) }}"
+               class="btn btn-outline-secondary btn-sm">Abbrechen</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

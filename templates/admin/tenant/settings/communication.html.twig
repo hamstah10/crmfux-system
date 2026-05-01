@@ -1,0 +1,142 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block page_title %}Kommunikations-Einstellungen{% endblock %}
+
+{% block main %}
+<div class="row">
+    <div class="col-12">
+
+        {% for label, messages in app.flashes %}
+            {% for message in messages %}
+                <div class="alert alert-{{ label == 'success' ? 'success' : 'danger' }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endfor %}
+
+        {% if not moduleActive %}
+            <div class="alert alert-warning">
+                Das Kommunikations-Modul ist für diesen Mandanten nicht aktiv.
+                Bitte kontaktieren Sie den Support.
+            </div>
+        {% else %}
+
+        {# ── Übersicht ── #}
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fa fa-envelope me-2"></i>E-Mail-Kommunikation</h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted mb-3">
+                    Verwalten Sie Ihre E-Mail-Vorlagen und Automations-Regeln, um Kunden automatisch
+                    bei wichtigen Ereignissen zu benachrichtigen.
+                </p>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <div class="card border-primary h-100">
+                            <div class="card-body text-center">
+                                <i class="fa fa-file-alt fa-2x text-primary mb-2"></i>
+                                <h6>E-Mail-Vorlagen</h6>
+                                <p class="small text-muted">Gestalten Sie Ihre E-Mail-Vorlagen für alle Ereignisse.</p>
+                                <a href="{{ path('tenant_admin_', {'crudControllerFqcn': 'App\\Controller\\Admin\\TenantAdmin\\EmailTemplateCrudController', 'crudAction': 'index'}) }}"
+                                   class="btn btn-primary btn-sm">Vorlagen verwalten</a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card border-success h-100">
+                            <div class="card-body text-center">
+                                <i class="fa fa-robot fa-2x text-success mb-2"></i>
+                                <h6>Automations-Regeln</h6>
+                                <p class="small text-muted">Definieren Sie Trigger und automatische Aktionen.</p>
+                                <a href="{{ path('tenant_admin_', {'crudControllerFqcn': 'App\\Controller\\Admin\\TenantAdmin\\AutomationRuleCrudController', 'crudAction': 'index'}) }}"
+                                   class="btn btn-success btn-sm">Regeln verwalten</a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card border-info h-100">
+                            <div class="card-body text-center">
+                                <i class="fa fa-history fa-2x text-info mb-2"></i>
+                                <h6>Kommunikations-Log</h6>
+                                <p class="small text-muted">Alle gesendeten und empfangenen Nachrichten einsehen.</p>
+                                <a href="{{ path('tenant_admin_', {'crudControllerFqcn': 'App\\Controller\\Admin\\TenantAdmin\\CommunicationLogCrudController', 'crudAction': 'index'}) }}"
+                                   class="btn btn-info btn-sm">Log anzeigen</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {# ── Verfügbare Template-Variablen ── #}
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fa fa-code me-2"></i>Verfügbare Template-Variablen</h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted small">Verwenden Sie diese Variablen in Ihren E-Mail-Vorlagen mit der Syntax <code>{{ '{{ variable }}' }}</code>.</p>
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6 class="text-muted">Kunde / Lead</h6>
+                        <table class="table table-sm table-bordered">
+                            <thead><tr><th>Variable</th><th>Beschreibung</th></tr></thead>
+                            <tbody>
+                                <tr><td><code>{{ '{{ customer.name }}' }}</code></td><td>Vollständiger Name</td></tr>
+                                <tr><td><code>{{ '{{ customer.firstName }}' }}</code></td><td>Vorname</td></tr>
+                                <tr><td><code>{{ '{{ customer.lastName }}' }}</code></td><td>Nachname</td></tr>
+                                <tr><td><code>{{ '{{ customer.email }}' }}</code></td><td>E-Mail-Adresse</td></tr>
+                                <tr><td><code>{{ '{{ customer.phone }}' }}</code></td><td>Telefonnummer</td></tr>
+                                <tr><td><code>{{ '{{ lead.name }}' }}</code></td><td>Lead-Name</td></tr>
+                                <tr><td><code>{{ '{{ lead.email }}' }}</code></td><td>Lead-E-Mail</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-muted">Belege & Termine</h6>
+                        <table class="table table-sm table-bordered">
+                            <thead><tr><th>Variable</th><th>Beschreibung</th></tr></thead>
+                            <tbody>
+                                <tr><td><code>{{ '{{ quote.number }}' }}</code></td><td>Angebotsnummer</td></tr>
+                                <tr><td><code>{{ '{{ quote.total }}' }}</code></td><td>Angebotssumme</td></tr>
+                                <tr><td><code>{{ '{{ invoice.number }}' }}</code></td><td>Rechnungsnummer</td></tr>
+                                <tr><td><code>{{ '{{ invoice.total }}' }}</code></td><td>Rechnungssumme</td></tr>
+                                <tr><td><code>{{ '{{ invoice.dueDate }}' }}</code></td><td>Fälligkeitsdatum</td></tr>
+                                <tr><td><code>{{ '{{ appointment.date }}' }}</code></td><td>Termindatum</td></tr>
+                                <tr><td><code>{{ '{{ appointment.time }}' }}</code></td><td>Terminuhrzeit</td></tr>
+                                <tr><td><code>{{ '{{ shop.name }}' }}</code></td><td>Ihr Firmenname</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {# ── Automations-Trigger-Übersicht ── #}
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fa fa-bolt me-2"></i>Verfügbare Auslöser</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-sm table-bordered">
+                    <thead><tr><th>Auslöser</th><th>Beschreibung</th></tr></thead>
+                    <tbody>
+                        <tr><td><code>lead_created</code></td><td>Wird ausgelöst, wenn ein neuer Lead angelegt wird</td></tr>
+                        <tr><td><code>quote_sent</code></td><td>Wird ausgelöst, wenn ein Angebot als "Gesendet" markiert wird</td></tr>
+                        <tr><td><code>quote_not_accepted_after_x_days</code></td><td>Wird nach X Minuten Verzögerung ausgelöst, wenn Angebot noch offen ist</td></tr>
+                        <tr><td><code>appointment_created</code></td><td>Wird ausgelöst, wenn ein Termin erstellt wird</td></tr>
+                        <tr><td><code>appointment_before_x_hours</code></td><td>Erinnerung X Minuten vor dem Termin</td></tr>
+                        <tr><td><code>invoice_created</code></td><td>Wird ausgelöst, wenn eine Rechnung erstellt wird</td></tr>
+                        <tr><td><code>invoice_due_soon</code></td><td>Erinnerung, wenn Rechnung bald fällig ist</td></tr>
+                        <tr><td><code>invoice_overdue</code></td><td>Mahnungs-Trigger bei überfälliger Rechnung</td></tr>
+                        <tr><td><code>order_completed</code></td><td>Wird ausgelöst, wenn ein Auftrag abgeschlossen wird</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,87 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block page_title %}Lexoffice-Einstellungen{% endblock %}
+
+{% block main %}
+<div class="row">
+    <div class="col-12 col-lg-10">
+        {% for label, messages in app.flashes %}
+            {% for message in messages %}
+                <div class="alert alert-{{ label == 'success' ? 'success' : (label == 'warning' ? 'warning' : 'danger') }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endfor %}
+
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fa fa-plug me-2"></i>Lexoffice Rechnungs-Sync</h5>
+                {% if integration.status == 'active' %}
+                    <span class="badge bg-success">Aktiv</span>
+                {% else %}
+                    <span class="badge bg-secondary">Inaktiv</span>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                <p class="text-muted small mb-3">
+                    Hinterlege deinen Lexoffice API-Key und aktiviere die Synchronisierung. Der API-Key wird in
+                    <code>invoice_integrations.encrypted_credentials</code> gespeichert.
+                </p>
+
+                <form method="POST">
+                    <div class="row g-3 mb-2">
+                        <div class="col-md-8">
+                            <label class="form-label fw-semibold">API-Key</label>
+                            <input type="password" name="apiKey" class="form-control font-monospace" placeholder="lxo_live_...">
+                            {% if maskedApiKey %}
+                                <div class="form-text">Aktuell gespeichert: {{ maskedApiKey }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" name="isActive" value="1" id="isActive" {{ integration.status == 'active' ? 'checked' : '' }}>
+                        <label class="form-check-label" for="isActive">Lexoffice-Integration aktivieren</label>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary btn-sm">
+                            <i class="fa fa-save me-1"></i>Speichern
+                        </button>
+                        <button type="submit" name="testConnection" value="1" class="btn btn-outline-secondary btn-sm">
+                            <i class="fa fa-vial me-1"></i>Verbindung testen
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><strong>Status</strong></div>
+            <div class="card-body small">
+                <div><strong>Letzter Erfolg:</strong> {{ integration.lastSuccessAt ? integration.lastSuccessAt|date('d.m.Y H:i') : 'Noch nie' }}</div>
+                <div><strong>Letzter Fehler:</strong> {{ integration.lastErrorAt ? integration.lastErrorAt|date('d.m.Y H:i') : '-' }}</div>
+                <div><strong>Fehlermeldung:</strong> {{ integration.lastErrorMessage ?: '-' }}</div>
+            </div>
+        </div>
+
+        <div class="card mt-4">
+            <div class="card-header"><strong>Kunden-Sync</strong></div>
+            <div class="card-body">
+                <p class="small text-muted mb-3">
+                    Kunden können direkt im Kundenmodul mit Lexoffice synchronisiert und dort angelegt werden.
+                </p>
+                <div class="small mb-3">
+                    <div><strong>Gesamt Kunden:</strong> {{ customerTotal|default(0) }}</div>
+                    <div><strong>Bereits synchronisiert:</strong> {{ customerSynced|default(0) }}</div>
+                    <div><strong>Noch offen:</strong> {{ (customerTotal|default(0) - customerSynced|default(0)) }}</div>
+                </div>
+                <a href="/app?routeName=tenant_admin__customer_index" class="btn btn-outline-primary btn-sm">
+                    <i class="fa fa-users me-1"></i>Zum Kundenmodul
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

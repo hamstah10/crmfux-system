@@ -1,0 +1,43 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block page_title %}Übersetzungsdateien (YAML){% endblock %}
+
+{% block main %}
+<div style="display:grid;grid-template-columns:320px 1fr;gap:16px">
+    <div style="background:#1a1a2e;border:1px solid #2a2a3e;border-radius:10px;padding:14px">
+        <h4 style="margin:0 0 12px 0">Dateien</h4>
+        <div style="display:flex;flex-direction:column;gap:8px">
+            {% for f in files %}
+                <a href="{{ path('superadmin__translations', { file: f.name }) }}"
+                   style="display:block;text-decoration:none;padding:8px 10px;border-radius:6px;
+                          border:1px solid {{ selectedFile == f.name ? '#3b82f6' : '#2a2a3e' }};
+                          color:{{ selectedFile == f.name ? '#dbeafe' : '#cbd5e1' }};
+                          background:{{ selectedFile == f.name ? '#0b1730' : 'transparent' }}">
+                    <div style="font-weight:600">{{ f.name }}</div>
+                    <div style="font-size:11px;color:#94a3b8">
+                        {{ (f.size / 1024)|number_format(1, ',', '.') }} KB
+                        {% if f.mtime %} · {{ f.mtime|date('d.m.Y H:i') }}{% endif %}
+                    </div>
+                </a>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div style="background:#1a1a2e;border:1px solid #2a2a3e;border-radius:10px;padding:14px">
+        <h4 style="margin:0 0 12px 0">{{ selectedFile }}</h4>
+        <form method="post">
+            <input type="hidden" name="_token" value="{{ csrf_token('superadmin_translation_file_' ~ selectedFile) }}">
+            <textarea name="content" rows="34" spellcheck="false"
+                      style="width:100%;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;
+                             background:#0b1020;color:#d1d5db;border:1px solid #334155;border-radius:8px;padding:10px;">{{ content }}</textarea>
+            <div style="display:flex;gap:8px;margin-top:10px">
+                <button type="submit" class="btn btn-primary">Speichern</button>
+                <a href="{{ path('superadmin__translations', { file: selectedFile }) }}" class="btn btn-light">Neu laden</a>
+            </div>
+            <div style="margin-top:8px;color:#94a3b8;font-size:12px">
+                Beim Speichern wird YAML validiert. Nur freigegebene Dateien sind editierbar.
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

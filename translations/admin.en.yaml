@@ -1,0 +1,5 @@
+admin:
+  dashboard: "Dashboard"
+  settings: "Settings"
+  system_languages: "Languages"
+  text_templates: "Text templates"

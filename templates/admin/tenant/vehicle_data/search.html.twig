@@ -1,0 +1,846 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block title %}Fahrzeugdaten API Suche{% endblock %}
+
+{% block main %}
+
+{# ── Page Header ──────────────────────────────────────────────────────────── #}
+<div class="d-flex align-items-start justify-content-between mb-4">
+    <div>
+        <h2 class="mb-1">
+            <i class="fa fa-database me-2 text-primary"></i>Fahrzeugdaten API
+        </h2>
+        <p class="text-muted mb-0 small">Kaskadierende Fahrzeugsuche über die Tuningfux Datenbank</p>
+    </div>
+    <span class="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle fs-6 align-self-center">
+        <i class="fa fa-circle text-success me-1" style="font-size: .6em;"></i>Live-Verbindung
+    </span>
+</div>
+
+{# ── Context Banner ───────────────────────────────────────────────────────── #}
+{% if target == 'quote' and targetId %}
+<div class="alert alert-warning d-flex align-items-center gap-2 py-2 mb-4">
+    <i class="fa fa-file-invoice flex-shrink-0"></i>
+    <div>
+        <strong>Kontext: Angebot</strong> — Wähle einen Motor und eine Stage, um eine Tuning-Position direkt in das Angebot zu übernehmen.
+        <a href="{{ path('tenant_admin__quote_detail', {entityId: targetId}) }}" class="ms-2 text-body-emphasis fw-semibold">← zurück zum Angebot</a>
+    </div>
+</div>
+{% elseif target == 'vehicle' and targetId %}
+<div class="alert alert-info d-flex align-items-center gap-2 py-2 mb-4">
+    <i class="fa fa-car flex-shrink-0"></i>
+    <div>
+        <strong>Kontext: Fahrzeug</strong> — Wähle einen Motor, um Fahrzeugdaten auf das bestehende Fahrzeug zu übertragen.
+        <a href="{{ path('tenant_admin__vehicle_detail', {entityId: targetId}) }}" class="ms-2 text-body-emphasis fw-semibold">← zurück zum Fahrzeug</a>
+    </div>
+</div>
+{% endif %}
+
+{# ── Initial API Error ────────────────────────────────────────────────────── #}
+{% if initialError is defined and initialError %}
+<div class="alert alert-danger d-flex align-items-start gap-2 mb-4" role="alert">
+    <i class="fa fa-triangle-exclamation mt-1 flex-shrink-0"></i>
+    <div>
+        <strong>API Verbindungsfehler</strong><br>
+        {{ initialError }}
+    </div>
+</div>
+{% endif %}
+
+{% if demoVehicleQuickPickEnabled %}
+<div class="card mb-4 border-primary border-opacity-25">
+    <div class="card-header d-flex align-items-center gap-2">
+        <i class="fa fa-flask text-primary"></i>
+        <strong>Demo: Schnellwahl Fahrzeuge</strong>
+    </div>
+    <div class="card-body">
+        <p class="small text-muted mb-3">Ein Klick setzt die Auswahl automatisch und lädt die Motor-/Stage-Daten.</p>
+        <div class="mb-3">
+            <button id="vf-clear-quick-picks" type="button" class="btn btn-outline-secondary btn-sm">
+                <i class="fa fa-trash me-1"></i>Meine Schnellwahl löschen
+            </button>
+        </div>
+        <div id="vf-demo-cars" class="d-flex flex-wrap gap-2"></div>
+    </div>
+</div>
+{% endif %}
+
+{# ── Search Card ──────────────────────────────────────────────────────────── #}
+<div class="card mb-4">
+    <div class="card-header d-flex align-items-center gap-2">
+        <i class="fa fa-magnifying-glass text-primary"></i>
+        <strong>Fahrzeug auswählen</strong>
+        <span class="text-muted small ms-1">— Typ → Marke → Baureihe → Modell → Motor → Stage</span>
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+
+            <div class="col-6 col-sm-4 col-lg-2">
+                <label for="vf-type" class="form-label fw-semibold small text-uppercase text-muted mb-1">Fahrzeugtyp</label>
+                <select id="vf-type" class="form-select form-select-sm">
+                    <option value="">Typ wählen…</option>
+                    {% for type in initialTypes|default([]) %}
+                        <option value="{{ type.id }}">{{ type.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-6 col-sm-4 col-lg-2">
+                <label for="vf-brand" class="form-label fw-semibold small text-uppercase text-muted mb-1">Marke</label>
+                <select id="vf-brand" class="form-select form-select-sm" disabled>
+                    <option value="">Marke…</option>
+                </select>
+            </div>
+
+            <div class="col-6 col-sm-4 col-lg-2">
+                <label for="vf-series" class="form-label fw-semibold small text-uppercase text-muted mb-1">Baureihe</label>
+                <select id="vf-series" class="form-select form-select-sm" disabled>
+                    <option value="">Baureihe…</option>
+                </select>
+            </div>
+
+            <div class="col-6 col-sm-4 col-lg-2">
+                <label for="vf-model" class="form-label fw-semibold small text-uppercase text-muted mb-1">Modell</label>
+                <select id="vf-model" class="form-select form-select-sm" disabled>
+                    <option value="">Modell…</option>
+                </select>
+            </div>
+
+            <div class="col-6 col-sm-4 col-lg-2">
+                <label for="vf-engine" class="form-label fw-semibold small text-uppercase text-muted mb-1">Motor</label>
+                <select id="vf-engine" class="form-select form-select-sm" disabled>
+                    <option value="">Motor…</option>
+                </select>
+            </div>
+
+            <div class="col-6 col-sm-4 col-lg-2">
+                <label for="vf-stage" class="form-label fw-semibold small text-uppercase text-muted mb-1">Stage</label>
+                <select id="vf-stage" class="form-select form-select-sm" disabled>
+                    <option value="">Stage…</option>
+                </select>
+            </div>
+
+        </div>
+
+        {# Loading indicator #}
+        <div id="vf-loading" class="d-none mt-3 d-flex align-items-center gap-2 text-muted small">
+            <div class="spinner-border spinner-border-sm" role="status"><span class="visually-hidden">Laden…</span></div>
+            Lade Daten…
+        </div>
+
+        {# Runtime error #}
+        <div id="vf-error" class="d-none mt-3">
+            <div class="alert alert-danger d-flex align-items-start gap-2 mb-0 py-2 small" role="alert">
+                <i class="fa fa-circle-xmark mt-1 flex-shrink-0"></i>
+                <span id="vf-error-text"></span>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+{# ── Engine / Stage Summary ─────────────────────────────────────────────── #}
+<div id="vf-result-section" class="d-none">
+
+    {# Performance summary card #}
+    <div class="card mb-3">
+        <div class="card-header d-flex align-items-center gap-2">
+            <i class="fa fa-car text-primary"></i>
+            <strong id="vf-summary-title">Fahrzeug</strong>
+        </div>
+        <div class="card-body">
+            <div class="row g-3 mb-3">
+                <div class="col-6 col-sm-3">
+                    <div class="p-3 rounded border text-center h-100">
+                        <div class="text-muted small mb-1">Serienleistung</div>
+                        <div class="fw-bold fs-5" id="vf-stock-power">—</div>
+                    </div>
+                </div>
+                <div class="col-6 col-sm-3">
+                    <div class="p-3 rounded border border-primary border-opacity-50 text-center h-100 bg-primary bg-opacity-10">
+                        <div class="text-muted small mb-1">Tuning-Leistung</div>
+                        <div class="fw-bold fs-5 text-primary" id="vf-tuned-power">—</div>
+                    </div>
+                </div>
+                <div class="col-6 col-sm-3">
+                    <div class="p-3 rounded border text-center h-100">
+                        <div class="text-muted small mb-1">Drehmoment Serie</div>
+                        <div class="fw-bold fs-5" id="vf-stock-nm">—</div>
+                    </div>
+                </div>
+                <div class="col-6 col-sm-3">
+                    <div class="p-3 rounded border border-primary border-opacity-50 text-center h-100 bg-primary bg-opacity-10">
+                        <div class="text-muted small mb-1">Drehmoment Tuning</div>
+                        <div class="fw-bold fs-5 text-primary" id="vf-tuned-nm">—</div>
+                    </div>
+                </div>
+            </div>
+
+            <hr class="my-2">
+            <div class="d-flex flex-wrap gap-2 mt-2" id="vf-badges"></div>
+        </div>
+    </div>
+
+    {# Raw API debug output #}
+    <div class="card mb-3">
+        <div class="card-header d-flex align-items-center gap-2">
+            <i class="fa fa-code text-muted"></i>
+            <strong>API Raw JSON (Debug)</strong>
+        </div>
+        <div class="card-body">
+            <pre id="vf-raw-json" class="mb-0 small" style="white-space: pre-wrap; max-height: 420px; overflow: auto;">{}</pre>
+        </div>
+    </div>
+
+</div>
+
+{# ── Action Buttons ─────────────────────────────────────────────────────── #}
+<div id="vf-actions" class="card d-none">
+    <div class="card-body">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+
+            <a id="vf-engine-details-link" href="#" class="btn btn-outline-secondary btn-sm">
+                <i class="fa fa-arrow-up-right-from-square me-1"></i>Motor-Details
+            </a>
+
+            <div class="vr mx-1"></div>
+
+            <a id="vf-btn-lead" href="#" class="btn btn-outline-success btn-sm">
+                <i class="fa fa-user-plus me-1"></i>Lead erstellen
+            </a>
+
+            <a id="vf-btn-vehicle-new" href="#" class="btn btn-outline-primary btn-sm">
+                <i class="fa fa-car me-1"></i>Fahrzeug erstellen
+            </a>
+
+            {# Context-specific primary CTAs #}
+            {% if target == 'vehicle' and targetId %}
+            <a id="vf-btn-apply-vehicle" href="#" class="btn btn-primary btn-sm">
+                <i class="fa fa-sync me-1"></i>In Fahrzeug übernehmen
+            </a>
+            {% endif %}
+
+            {% if target == 'quote' and targetId %}
+            <a id="vf-btn-add-quote" href="#" class="btn btn-warning btn-sm">
+                <i class="fa fa-file-invoice me-1"></i>Stage ins Angebot
+            </a>
+            {% endif %}
+
+            <div class="vr mx-1"></div>
+
+            <button id="vf-track-engine" type="button" class="btn btn-link btn-sm text-muted">
+                <i class="fa fa-bolt me-1"></i>Engine tracken
+            </button>
+
+            {% if demoVehicleQuickPickEnabled %}
+            <button id="vf-add-quick-pick" type="button" class="btn btn-outline-primary btn-sm">
+                <i class="fa fa-plus me-1"></i>Zur Schnellwahl hinzufügen
+            </button>
+            {% endif %}
+
+        </div>
+        {# Hint for quote context when no stage selected yet #}
+        {% if target == 'quote' and targetId %}
+        <p id="vf-quote-hint" class="text-muted small mt-2 mb-0 d-none">
+            <i class="fa fa-circle-info me-1"></i>
+            Bitte zuerst eine <strong>Stage</strong> auswählen, um sie ins Angebot zu übernehmen.
+        </p>
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}
+
+{% block body_javascript %}
+    {{ parent() }}
+    <script>
+    (function () {
+        const $ = id => document.getElementById(id);
+        const DEMO_QUICK_PICK_ENABLED = {{ demoVehicleQuickPickEnabled ? 'true' : 'false' }};
+        const DEMO_QUICK_PICKS = {{ demoVehicleQuickPicks|default([])|json_encode|raw }};
+        const DEMO_LOCAL_STORAGE_KEY = 'vf_demo_quick_picks_v1';
+
+        const selects = {
+            type:   $('vf-type'),
+            brand:  $('vf-brand'),
+            series: $('vf-series'),
+            model:  $('vf-model'),
+            engine: $('vf-engine'),
+            stage:  $('vf-stage'),
+        };
+
+        if (!selects.type) return;
+
+        // Context passed from Symfony (set at page render time)
+        const CTX_TARGET    = '{{ target|default('')|e('js') }}';
+        const CTX_TARGET_ID = '{{ targetId|default('')|e('js') }}';
+
+        // Selection state
+        let names = { type: '', brand: '', series: '', model: '' };
+        let currentDetails = null;
+
+        const enable  = el => { el.disabled = false; el.closest('.col-6, .col-sm-4, .col-lg-2')?.querySelector('label')?.classList.remove('opacity-50'); };
+        const disable = el => { el.disabled = true;  el.closest('.col-6, .col-sm-4, .col-lg-2')?.querySelector('label')?.classList.add('opacity-50'); };
+
+        const reset = (el, label) => {
+            el.innerHTML = `<option value="">${label}…</option>`;
+            disable(el);
+        };
+
+        const setLoading = on => {
+            const el = $('vf-loading');
+            el.classList.toggle('d-none', !on);
+            el.classList.toggle('d-flex', on);
+        };
+
+        const setError = msg => {
+            const box = $('vf-error');
+            if (!msg) { box.classList.add('d-none'); return; }
+            box.classList.remove('d-none');
+            $('vf-error-text').textContent = msg;
+        };
+
+        // Build the shared context query string to append to every CRM route
+        const buildCtxParams = () => {
+            const p = new URLSearchParams();
+            if (selects.type.value)   { p.set('typeId',    selects.type.value);    p.set('typeName',    names.type);   }
+            if (selects.brand.value)  { p.set('brandId',   selects.brand.value);   p.set('brandName',   names.brand);  }
+            if (selects.series.value) { p.set('seriesId',  selects.series.value);  p.set('seriesName',  names.series); }
+            if (selects.model.value)  { p.set('modelId',   selects.model.value);   p.set('modelName',   names.model);  }
+            if (CTX_TARGET)    p.set('target',    CTX_TARGET);
+            if (CTX_TARGET_ID) p.set('targetId',  CTX_TARGET_ID);
+            return p.toString() ? '&' + p.toString() : '';
+        };
+
+        // Build the EasyAdmin-wrapped URL for a given routeName + path params
+        const eaUrl = (routeName, path, extraParams = '') => {
+            return `/app?routeName=${encodeURIComponent(routeName)}&${path}${extraParams}`;
+        };
+
+        const updateActionButtons = () => {
+            const engineId = selects.engine.value;
+            const stageId  = selects.stage.value;
+            const ctx      = buildCtxParams();
+            const actions  = $('vf-actions');
+
+            if (!engineId) { actions.classList.add('d-none'); return; }
+            actions.classList.remove('d-none');
+
+            const engineParam = `engineId=${encodeURIComponent(engineId)}`;
+            const stageParam  = stageId ? `&stageId=${encodeURIComponent(stageId)}` : '';
+
+            // Motor-Details
+            const detailsLink = $('vf-engine-details-link');
+            if (detailsLink) detailsLink.href = eaUrl('tenant_admin__vehicle_data_engine_details', engineParam, ctx);
+
+            // Lead
+            const btnLead = $('vf-btn-lead');
+            if (btnLead) btnLead.href = eaUrl('tenant_admin__vehicle_data_create_lead', engineParam + stageParam, ctx);
+
+            // Neues Fahrzeug
+            const btnVehicleNew = $('vf-btn-vehicle-new');
+            if (btnVehicleNew) btnVehicleNew.href = eaUrl('tenant_admin__vehicle_data_create_vehicle', engineParam + stageParam, ctx);
+
+            // Kontextuell: In Fahrzeug übernehmen
+            const btnApply = $('vf-btn-apply-vehicle');
+            if (btnApply && CTX_TARGET === 'vehicle' && CTX_TARGET_ID) {
+                btnApply.href = eaUrl(
+                    'tenant_admin__vehicle_data_apply_to_vehicle',
+                    engineParam + `&vehicleId=${encodeURIComponent(CTX_TARGET_ID)}`,
+                    ctx
+                );
+            }
+
+            // Kontextuell: Stage ins Angebot
+            const btnQuote = $('vf-btn-add-quote');
+            const hint     = $('vf-quote-hint');
+            if (btnQuote && CTX_TARGET === 'quote' && CTX_TARGET_ID) {
+                if (stageId) {
+                    btnQuote.classList.remove('disabled');
+                    btnQuote.href = eaUrl(
+                        'tenant_admin__vehicle_data_add_stage_to_quote',
+                        engineParam + `&quoteId=${encodeURIComponent(CTX_TARGET_ID)}` + stageParam,
+                        ctx
+                    );
+                    if (hint) hint.classList.add('d-none');
+                } else {
+                    btnQuote.classList.add('disabled');
+                    btnQuote.href = '#';
+                    if (hint) hint.classList.remove('d-none');
+                }
+            }
+        };
+
+        const getInt = v => {
+            if (v === null || v === undefined || v === '') return null;
+            const n = Number(v);
+            return Number.isFinite(n) ? Math.round(n) : null;
+        };
+
+        const val = (obj, keys = []) => {
+            if (!obj || typeof obj !== 'object') return null;
+            for (const k of keys) {
+                if (Object.prototype.hasOwnProperty.call(obj, k) && obj[k] !== null && obj[k] !== undefined && obj[k] !== '') {
+                    return obj[k];
+                }
+            }
+            return null;
+        };
+
+        const resolvePerformance = (details, stage = null) => {
+            const engine = details?.engine && typeof details.engine === 'object' ? details.engine : {};
+            const selectedStage = stage && typeof stage === 'object' ? stage : {};
+
+            const stockHp = getInt(val(selectedStage, ['stock_hp', 'stockHp']) ?? val(details, ['stockHp', 'stock_hp']) ?? val(engine, ['stock_hp', 'stockHp', 'hp']));
+            const stockNm = getInt(val(selectedStage, ['stock_nm', 'stockNm']) ?? val(details, ['stockNm', 'stock_nm']) ?? val(engine, ['stock_nm', 'stockNm', 'nm']));
+            const tunedHp = getInt(val(selectedStage, ['tuned_hp', 'tunedHp', 'hp']) ?? val(details, ['tunedHp', 'tuned_hp']));
+            const tunedNm = getInt(val(selectedStage, ['tuned_nm', 'tunedNm', 'nm']) ?? val(details, ['tunedNm', 'tuned_nm']));
+
+            return { stockHp, stockNm, tunedHp, tunedNm };
+        };
+
+        const updatePerformanceCards = (details, stage = null) => {
+            const perf = resolvePerformance(details, stage);
+            $('vf-stock-power').textContent = perf.stockHp ? perf.stockHp + ' PS' : '—';
+            $('vf-tuned-power').textContent = perf.tunedHp ? perf.tunedHp + ' PS' : '—';
+            $('vf-stock-nm').textContent    = perf.stockNm ? perf.stockNm + ' Nm' : '—';
+            $('vf-tuned-nm').textContent    = perf.tunedNm ? perf.tunedNm + ' Nm' : '—';
+        };
+
+        const getStageName = stage => {
+            if (!stage || typeof stage !== 'object') return null;
+            return stage.name ?? stage.label ?? null;
+        };
+
+        const getStageId = stage => {
+            if (!stage || typeof stage !== 'object') return null;
+            return stage.id ?? stage.stage_id ?? null;
+        };
+
+        const updateStageResultBadge = stage => {
+            const badgeContainer = $('vf-badges');
+            if (!badgeContainer) return;
+
+            const old = badgeContainer.querySelector('[data-vf-stage-badge=\"1\"]');
+            if (old) old.remove();
+
+            if (!stage) return;
+
+            const stageName = getStageName(stage);
+            if (!stageName) return;
+
+            const b = document.createElement('span');
+            b.setAttribute('data-vf-stage-badge', '1');
+            b.className = 'badge bg-success text-white border-0';
+            b.textContent = `Stage: ${stageName}`;
+            badgeContainer.prepend(b);
+        };
+
+        const showResult = details => {
+            currentDetails = details || null;
+            $('vf-result-section').classList.remove('d-none');
+            $('vf-raw-json').textContent = JSON.stringify(details ?? {}, null, 2);
+
+            const brand  = details.brand?.name  || details.brand  || '';
+            const model  = details.model?.name  || details.model  || '';
+            const engine = details.engine?.name || details.engine || '';
+            $('vf-summary-title').textContent = [brand, model, engine].filter(Boolean).join(' · ') || 'Motor-Details';
+
+            updatePerformanceCards(details, null);
+
+            const badgeContainer = $('vf-badges');
+            badgeContainer.innerHTML = '';
+            const addBadge = (label, value, cls = 'bg-secondary-subtle text-secondary-emphasis') => {
+                if (!value) return;
+                const b = document.createElement('span');
+                b.className = `badge ${cls} border`;
+                b.textContent = `${label}: ${value}`;
+                badgeContainer.appendChild(b);
+            };
+            addBadge('Kraftstoff', details.fuelType ?? details.engine?.fuel_type ?? details.engine?.fuelType);
+            addBadge('Getriebe',   details.gearboxType);
+            addBadge('Antrieb',    details.driveType);
+            addBadge('Hubraum',    (details.displacement ?? details.engine?.displacement ?? details.engine?.engineDisplacement) ? (details.displacement ?? details.engine?.displacement ?? details.engine?.engineDisplacement) + ' ccm' : null);
+            addBadge('Euro-Norm',  details.emissionStandard);
+            if (details.stages?.length) addBadge('Stages', details.stages.length + ' verfügbar', 'bg-primary text-white border-0');
+        };
+
+        const fetchJson = async url => {
+            setLoading(true);
+            setError('');
+            try {
+                const r = await fetch(url);
+                const d = await r.json();
+                if (!r.ok || d.error) throw new Error(d.message || 'API Fehler');
+                return d;
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        const populate = (el, items, labelKey = 'name') => {
+            items.forEach(item => {
+                const o = document.createElement('option');
+                o.value = item.id;
+                o.textContent = item[labelKey] || item.name || item.id;
+                o.dataset.raw = JSON.stringify(item);
+                el.appendChild(o);
+            });
+        };
+
+        const selectedName = el => el.options[el.selectedIndex]?.textContent?.trim() || '';
+        const toInt = v => {
+            const n = Number(v);
+            return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
+        };
+        const getLocalQuickPicks = () => {
+            if (!DEMO_QUICK_PICK_ENABLED) return [];
+            try {
+                const raw = localStorage.getItem(DEMO_LOCAL_STORAGE_KEY);
+                if (!raw) return [];
+                const decoded = JSON.parse(raw);
+                return Array.isArray(decoded) ? decoded : [];
+            } catch (e) {
+                return [];
+            }
+        };
+        const saveLocalQuickPicks = picks => {
+            if (!DEMO_QUICK_PICK_ENABLED) return;
+            try {
+                localStorage.setItem(DEMO_LOCAL_STORAGE_KEY, JSON.stringify(picks.slice(0, 12)));
+            } catch (e) {
+                // ignore storage errors
+            }
+        };
+        const clearLocalQuickPicks = () => {
+            if (!DEMO_QUICK_PICK_ENABLED) return;
+            try {
+                localStorage.removeItem(DEMO_LOCAL_STORAGE_KEY);
+            } catch (e) {
+                // ignore storage errors
+            }
+        };
+
+        const clearBelowType = () => {
+            reset(selects.brand,  'Marke');
+            reset(selects.series, 'Baureihe');
+            reset(selects.model,  'Modell');
+            reset(selects.engine, 'Motor');
+            reset(selects.stage,  'Stage');
+            $('vf-result-section').classList.add('d-none');
+            $('vf-raw-json').textContent = '{}';
+            $('vf-actions').classList.add('d-none');
+        };
+
+        const setSelectedById = (el, id) => {
+            const wanted = String(id ?? '');
+            if (!wanted) return false;
+            const opt = Array.from(el.options).find(o => String(o.value) === wanted);
+            if (!opt) return false;
+            el.value = wanted;
+            return true;
+        };
+
+        // ── Cascade ──────────────────────────────────────────────────────────
+        selects.type.addEventListener('change', async () => {
+            names.type = selectedName(selects.type);
+            clearBelowType();
+            if (!selects.type.value) return;
+            try {
+                const d = await fetchJson(`/api/vehicle-data/brands/${selects.type.value}`);
+                populate(selects.brand, d.data || []);
+                enable(selects.brand);
+            } catch(e) { setError(e.message); }
+        });
+
+        selects.brand.addEventListener('change', async () => {
+            names.brand = selectedName(selects.brand);
+            reset(selects.series, 'Baureihe');
+            reset(selects.model,  'Modell');
+            reset(selects.engine, 'Motor');
+            reset(selects.stage,  'Stage');
+            $('vf-actions').classList.add('d-none');
+            if (!selects.brand.value) return;
+            try {
+                const d = await fetchJson(`/api/vehicle-data/series/${selects.brand.value}`);
+                populate(selects.series, d.data || []);
+                enable(selects.series);
+            } catch(e) { setError(e.message); }
+        });
+
+        selects.series.addEventListener('change', async () => {
+            names.series = selectedName(selects.series);
+            reset(selects.model,  'Modell');
+            reset(selects.engine, 'Motor');
+            reset(selects.stage,  'Stage');
+            $('vf-actions').classList.add('d-none');
+            if (!selects.series.value) return;
+            try {
+                const d = await fetchJson(`/api/vehicle-data/models/${selects.series.value}`);
+                populate(selects.model, d.data || []);
+                enable(selects.model);
+            } catch(e) { setError(e.message); }
+        });
+
+        selects.model.addEventListener('change', async () => {
+            names.model = selectedName(selects.model);
+            reset(selects.engine, 'Motor');
+            reset(selects.stage,  'Stage');
+            $('vf-actions').classList.add('d-none');
+            if (!selects.model.value) return;
+            try {
+                const d = await fetchJson(`/api/vehicle-data/engines/${selects.model.value}`);
+                populate(selects.engine, d.data || []);
+                enable(selects.engine);
+            } catch(e) { setError(e.message); }
+        });
+
+        selects.engine.addEventListener('change', async () => {
+            reset(selects.stage, 'Stage');
+            $('vf-result-section').classList.add('d-none');
+            $('vf-raw-json').textContent = '{}';
+            $('vf-actions').classList.add('d-none');
+            if (!selects.engine.value) return;
+            try {
+                const d = await fetchJson(`/api/vehicle-data/engine-details/${selects.engine.value}`);
+                const details = d.data || {};
+                showResult(details);
+                const stages = Array.isArray(details.stages) ? details.stages : [];
+                populate(selects.stage, stages, 'name');
+                if (stages.length) {
+                    enable(selects.stage);
+                    selects.stage.selectedIndex = 1; // Erste Stage direkt aktivieren
+                    const firstStageOpt = selects.stage.options[selects.stage.selectedIndex];
+                    let firstStage = null;
+                    if (firstStageOpt?.dataset?.raw) {
+                        try { firstStage = JSON.parse(firstStageOpt.dataset.raw); } catch (e) { firstStage = null; }
+                    }
+                    if (firstStage) {
+                        updatePerformanceCards(details, firstStage);
+                        updateStageResultBadge(firstStage);
+                    }
+                }
+                updateActionButtons();
+            } catch(e) { setError(e.message); }
+        });
+
+        selects.stage.addEventListener('change', async () => {
+            if (currentDetails) {
+                const selected = selects.stage.options[selects.stage.selectedIndex];
+                let stage = null;
+                if (selected && selected.dataset && selected.dataset.raw) {
+                    try { stage = JSON.parse(selected.dataset.raw); } catch (e) { stage = null; }
+                }
+                if (stage && selects.engine.value && getStageId(stage)) {
+                    try {
+                        const d = await fetchJson(`/api/vehicle-data/engine-details/${selects.engine.value}?stageId=${encodeURIComponent(String(getStageId(stage)))}`);
+                        const details = d.data || {};
+                        currentDetails = details;
+                        showResult(details);
+                        updatePerformanceCards(details, stage);
+                    } catch (e) {
+                        updatePerformanceCards(currentDetails, stage);
+                    }
+                } else {
+                    updatePerformanceCards(currentDetails, stage);
+                }
+                updateStageResultBadge(stage);
+            }
+            updateActionButtons();
+        });
+
+        // ── Tracking (fire-and-forget) ────────────────────────────────────────
+        const track = async event => {
+            try {
+                await fetch('/api/vehicle-data/track', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        event,
+                        engineId: selects.engine.value || null,
+                        stageId:  selects.stage.value  || null,
+                        templateVariant: 'crm',
+                        meta: { source: 'tuningflow-crm' },
+                    })
+                });
+            } catch(e) { /* ignore tracking errors */ }
+        };
+
+        $('vf-track-engine')?.addEventListener('click', () => track('engine_selected'));
+
+        // ── Demo quick pick vehicles ──────────────────────────────────────────
+        const applyQuickPick = async preset => {
+            const typeId = toInt(preset.typeId);
+            const brandId = toInt(preset.brandId);
+            const seriesId = toInt(preset.seriesId);
+            const modelId = toInt(preset.modelId);
+            const engineId = toInt(preset.engineId);
+            const stageId = toInt(preset.stageId);
+            if (!typeId || !brandId || !seriesId || !modelId || !engineId) return;
+
+            try {
+                setError('');
+                clearBelowType();
+
+                if (!setSelectedById(selects.type, typeId)) return;
+                names.type = selectedName(selects.type);
+
+                const brands = await fetchJson(`/api/vehicle-data/brands/${typeId}`);
+                populate(selects.brand, brands.data || []);
+                enable(selects.brand);
+                if (!setSelectedById(selects.brand, brandId)) return;
+                names.brand = selectedName(selects.brand);
+
+                const series = await fetchJson(`/api/vehicle-data/series/${brandId}`);
+                populate(selects.series, series.data || []);
+                enable(selects.series);
+                if (!setSelectedById(selects.series, seriesId)) return;
+                names.series = selectedName(selects.series);
+
+                const models = await fetchJson(`/api/vehicle-data/models/${seriesId}`);
+                populate(selects.model, models.data || []);
+                enable(selects.model);
+                if (!setSelectedById(selects.model, modelId)) return;
+                names.model = selectedName(selects.model);
+
+                const engines = await fetchJson(`/api/vehicle-data/engines/${modelId}`);
+                populate(selects.engine, engines.data || []);
+                enable(selects.engine);
+                if (!setSelectedById(selects.engine, engineId)) return;
+
+                const detailsResponse = await fetchJson(`/api/vehicle-data/engine-details/${engineId}`);
+                const details = detailsResponse.data || {};
+                showResult(details);
+                const stages = Array.isArray(details.stages) ? details.stages : [];
+                populate(selects.stage, stages, 'name');
+                if (stages.length) enable(selects.stage);
+
+                if (stageId && setSelectedById(selects.stage, stageId)) {
+                    const selected = selects.stage.options[selects.stage.selectedIndex];
+                    let stage = null;
+                    if (selected?.dataset?.raw) {
+                        try { stage = JSON.parse(selected.dataset.raw); } catch (e) { stage = null; }
+                    }
+                    updatePerformanceCards(details, stage);
+                }
+                updateActionButtons();
+            } catch (e) {
+                setError(e.message || 'Quick-Pick konnte nicht geladen werden.');
+            }
+        };
+
+        const discoverQuickPicks = async () => {
+            const picks = [];
+            try {
+                const types = (await fetchJson('/api/vehicle-data/types')).data || [];
+                for (const type of types.slice(0, 2)) {
+                    const brands = (await fetchJson(`/api/vehicle-data/brands/${type.id}`)).data || [];
+                    for (const brand of brands.slice(0, 3)) {
+                        const series = (await fetchJson(`/api/vehicle-data/series/${brand.id}`)).data || [];
+                        const firstSeries = series[0];
+                        if (!firstSeries) continue;
+                        const models = (await fetchJson(`/api/vehicle-data/models/${firstSeries.id}`)).data || [];
+                        const firstModel = models[0];
+                        if (!firstModel) continue;
+                        const engines = (await fetchJson(`/api/vehicle-data/engines/${firstModel.id}`)).data || [];
+                        const firstEngine = engines[0];
+                        if (!firstEngine) continue;
+
+                        picks.push({
+                            label: `${brand.name} ${firstModel.name}`,
+                            typeId: type.id,
+                            brandId: brand.id,
+                            seriesId: firstSeries.id,
+                            modelId: firstModel.id,
+                            engineId: firstEngine.id,
+                            stageId: null,
+                        });
+                        if (picks.length >= 4) return picks;
+                    }
+                }
+            } catch (e) {
+                return picks;
+            }
+            return picks;
+        };
+
+        const renderQuickPickButtons = picks => {
+            const wrap = $('vf-demo-cars');
+            if (!wrap) return;
+            wrap.innerHTML = '';
+            if (!Array.isArray(picks) || picks.length === 0) {
+                const p = document.createElement('p');
+                p.className = 'small text-muted mb-0';
+                p.textContent = 'Keine Demo-Fahrzeuge gefunden.';
+                wrap.appendChild(p);
+                return;
+            }
+
+            picks.slice(0, 4).forEach((pick, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'btn btn-outline-primary btn-sm';
+                btn.textContent = pick.label || `Demo-Fahrzeug ${idx + 1}`;
+                btn.addEventListener('click', () => applyQuickPick(pick));
+                wrap.appendChild(btn);
+            });
+        };
+
+        const initDemoQuickPicks = async () => {
+            if (!DEMO_QUICK_PICK_ENABLED) return;
+            const configured = Array.isArray(DEMO_QUICK_PICKS) ? DEMO_QUICK_PICKS.filter(p => p && p.typeId && p.brandId && p.seriesId && p.modelId && p.engineId) : [];
+            const local = getLocalQuickPicks().filter(p => p && p.typeId && p.brandId && p.seriesId && p.modelId && p.engineId);
+            const merged = [...local, ...configured].slice(0, 12);
+            if (merged.length > 0) {
+                renderQuickPickButtons(merged);
+                return;
+            }
+            const discovered = await discoverQuickPicks();
+            renderQuickPickButtons(discovered);
+        };
+
+        const addCurrentSelectionToQuickPicks = () => {
+            if (!DEMO_QUICK_PICK_ENABLED) return;
+            if (!selects.type.value || !selects.brand.value || !selects.series.value || !selects.model.value || !selects.engine.value) {
+                setError('Bitte zuerst Typ, Marke, Baureihe, Modell und Motor auswählen.');
+                return;
+            }
+
+            const stageId = toInt(selects.stage.value);
+            const label = [names.brand || selectedName(selects.brand), names.model || selectedName(selects.model), stageId ? ('Stage ' + stageId) : null]
+                .filter(Boolean)
+                .join(' ');
+
+            const item = {
+                label: label || selectedName(selects.engine) || 'Demo-Fahrzeug',
+                typeId: toInt(selects.type.value),
+                brandId: toInt(selects.brand.value),
+                seriesId: toInt(selects.series.value),
+                modelId: toInt(selects.model.value),
+                engineId: toInt(selects.engine.value),
+                stageId: stageId || null,
+            };
+
+            const current = getLocalQuickPicks();
+            const key = `${item.typeId}-${item.brandId}-${item.seriesId}-${item.modelId}-${item.engineId}-${item.stageId ?? 0}`;
+            const withoutDup = current.filter(p => `${p.typeId}-${p.brandId}-${p.seriesId}-${p.modelId}-${p.engineId}-${p.stageId ?? 0}` !== key);
+            const updated = [item, ...withoutDup];
+            saveLocalQuickPicks(updated);
+
+            const configured = Array.isArray(DEMO_QUICK_PICKS) ? DEMO_QUICK_PICKS : [];
+            renderQuickPickButtons([...updated, ...configured].slice(0, 12));
+            setError('Schnellwahl hinzugefügt.');
+        };
+
+        $('vf-add-quick-pick')?.addEventListener('click', addCurrentSelectionToQuickPicks);
+        $('vf-clear-quick-picks')?.addEventListener('click', async () => {
+            clearLocalQuickPicks();
+            await initDemoQuickPicks();
+            setError('Meine Schnellwahl wurde gelöscht.');
+        });
+
+        initDemoQuickPicks();
+
+    })();
+    </script>
+{% endblock %}

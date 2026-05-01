@@ -1,0 +1,247 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+{% block title %}Widget-Einstellungen{% endblock %}
+
+{% block main %}
+<div class="px-3 py-3" style="max-width: 860px;">
+    <div class="d-flex justify-content-between align-items-start mb-4">
+        <div>
+            <h4 class="mb-1"><i class="fa fa-code text-primary me-2"></i>Website Widget</h4>
+            <p class="text-muted small mb-0">Einbettbarer Chiptuning-Konfigurator für Ihre Website.</p>
+        </div>
+        {% if moduleActive %}
+            <span class="badge {{ config.isActive ? 'bg-success' : 'bg-secondary' }} fs-6">
+                {{ config.isActive ? 'Aktiv' : 'Inaktiv' }}
+            </span>
+        {% else %}
+            <span class="badge bg-warning text-dark">Modul nicht aktiv</span>
+        {% endif %}
+    </div>
+
+    {% if not moduleActive %}
+    <div class="alert alert-warning">
+        <i class="fa fa-lock me-2"></i>
+        Das <strong>Website-Widget</strong> Modul ist für Ihren Account nicht aktiviert.
+        Bitte kontaktieren Sie den Support zur Freischaltung.
+    </div>
+    {% endif %}
+
+    {# Embed Codes #}
+    {% if moduleActive and config.isActive %}
+    <div class="card mb-4 border-success">
+        <div class="card-header bg-success-subtle">
+            <strong><i class="fa fa-code me-1"></i> Einbettungs-Code</strong>
+        </div>
+        <div class="card-body">
+            <div class="mb-3">
+                <label class="form-label fw-semibold small">JavaScript-Snippet (empfohlen)</label>
+                <div class="input-group input-group-sm">
+                    <textarea id="embed-js-code" class="form-control font-monospace small" rows="3" readonly><div id="tuningflow-widget"></div>
+<script src="{{ app.request.schemeAndHttpHost }}/widget/{{ tenantSlug }}/embed.js"></script></textarea>
+                    <button class="btn btn-outline-secondary" onclick="copyCode('embed-js-code')">
+                        <i class="fa fa-copy"></i>
+                    </button>
+                </div>
+                <div class="form-text">Fügen Sie diesen Code auf Ihrer Website ein, wo das Widget erscheinen soll.</div>
+            </div>
+            <div>
+                <label class="form-label fw-semibold small">iFrame-Code (alternativ)</label>
+                <div class="input-group input-group-sm">
+                    <textarea id="embed-iframe-code" class="form-control font-monospace small" rows="2" readonly><iframe src="{{ app.request.schemeAndHttpHost }}/widget/{{ tenantSlug }}" width="100%" height="850" frameborder="0" style="border:none;"></iframe></textarea>
+                    <button class="btn btn-outline-secondary" onclick="copyCode('embed-iframe-code')">
+                        <i class="fa fa-copy"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <a href="{{ app.request.schemeAndHttpHost }}/widget/{{ tenantSlug }}" target="_blank" class="btn btn-outline-primary btn-sm">
+            <i class="fa fa-eye me-1"></i>Widget-Vorschau öffnen
+        </a>
+    </div>
+    {% endif %}
+
+    <form method="POST">
+        <div class="card mb-4">
+            <div class="card-header"><strong>Allgemein</strong></div>
+            <div class="card-body">
+                <div class="form-check form-switch mb-3">
+                    <input class="form-check-input" type="checkbox" name="isActive" id="isActive" value="1" {{ config.isActive ? 'checked' : '' }} {{ not moduleActive ? 'disabled' : '' }}>
+                    <label class="form-check-label" for="isActive">Widget aktiviert</label>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label form-label-sm fw-semibold">Titel <span class="text-danger">*</span></label>
+                        <input type="text" name="title" class="form-control form-control-sm" value="{{ config.title }}" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label form-label-sm fw-semibold">Untertitel</label>
+                        <input type="text" name="subtitle" class="form-control form-control-sm" value="{{ config.subtitle ?? '' }}" placeholder="optional">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label form-label-sm fw-semibold">Button-Text</label>
+                        <input type="text" name="buttonText" class="form-control form-control-sm" value="{{ config.buttonText }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label form-label-sm fw-semibold">Erfolgs-Titel</label>
+                        <input type="text" name="successTitle" class="form-control form-control-sm" value="{{ config.successTitle ?? '' }}" placeholder="Anfrage gesendet!">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label form-label-sm fw-semibold">Layout</label>
+                        <select name="layoutVariant" class="form-select form-select-sm">
+                            {% for val, label in {'default': 'Standard', 'compact': 'Kompakt', 'dark': 'Dunkel', 'light': 'Hell', 'performance': 'Performance', 'minimal': 'Minimal'} %}
+                                <option value="{{ val }}" {{ config.layoutVariant == val ? 'selected' : '' }}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label form-label-sm fw-semibold">Erfolgs-Nachricht</label>
+                        <textarea name="successMessage" class="form-control form-control-sm" rows="2" placeholder="Vielen Dank! Wir melden uns in Kürze bei Ihnen.">{{ config.successMessage ?? '' }}</textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header"><strong>Branding & Farben</strong></div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label form-label-sm fw-semibold">Primärfarbe</label>
+                        <div class="input-group input-group-sm">
+                            <input type="color" name="primaryColor" class="form-control form-control-color form-control-sm"
+                                   value="{{ config.primaryColor ?? '#e8472a' }}" style="max-width:48px">
+                            <input type="text" class="form-control form-control-sm font-monospace" value="{{ config.primaryColor ?? '#e8472a' }}"
+                                   oninput="this.previousElementSibling.value=this.value" id="primaryColorText">
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label form-label-sm fw-semibold">Hintergrundfarbe</label>
+                        <div class="input-group input-group-sm">
+                            <input type="color" name="backgroundColor" class="form-control form-control-color form-control-sm"
+                                   value="{{ config.backgroundColor ?? '#ffffff' }}" style="max-width:48px">
+                            <input type="text" class="form-control form-control-sm font-monospace" value="{{ config.backgroundColor ?? '#ffffff' }}"
+                                   oninput="this.previousElementSibling.value=this.value">
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label form-label-sm fw-semibold">Textfarbe</label>
+                        <div class="input-group input-group-sm">
+                            <input type="color" name="textColor" class="form-control form-control-color form-control-sm"
+                                   value="{{ config.textColor ?? '#1a1a1a' }}" style="max-width:48px">
+                            <input type="text" class="form-control form-control-sm font-monospace" value="{{ config.textColor ?? '#1a1a1a' }}"
+                                   oninput="this.previousElementSibling.value=this.value">
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label form-label-sm fw-semibold">Custom CSS</label>
+                        <textarea name="customCss" class="form-control form-control-sm font-monospace" rows="4"
+                                  placeholder=".tuningflow-widget .tf-header { background: #000; }">{{ config.customCss ?? '' }}</textarea>
+                        <div class="form-text">Wird am Ende der Widget-Styles eingefügt. Selector <code>.tuningflow-widget</code> verwenden.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header"><strong>Datenerfassung</strong></div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-12">
+                        <div class="fw-semibold small mb-2 text-muted">Felder anzeigen</div>
+                        <div class="d-flex flex-wrap gap-3">
+                            {% for key, label in {'collectPhone': 'Telefon', 'collectEmail': 'E-Mail', 'collectVin': 'FIN/VIN', 'collectLicensePlate': 'Kennzeichen', 'collectMileage': 'Kilometerstand'} %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="{{ key }}" id="{{ key }}" value="1"
+                                       {{ attribute(config, 'is' ~ key|capitalize) ? 'checked' : '' }}>
+                                <label class="form-check-label small" for="{{ key }}">{{ label }}</label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="fw-semibold small mb-2 text-muted">Pflichtfelder</div>
+                        <div class="d-flex flex-wrap gap-3">
+                            {% for key, label in {'requirePhone': 'Telefon Pflicht', 'requireEmail': 'E-Mail Pflicht'} %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="{{ key }}" id="{{ key }}" value="1"
+                                       {{ attribute(config, 'is' ~ key|capitalize) ? 'checked' : '' }}>
+                                <label class="form-check-label small" for="{{ key }}">{{ label }}</label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header"><strong>Datenschutz</strong></div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-12">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="requirePrivacyConsent" id="requirePrivacyConsent" value="1" {{ config.requirePrivacyConsent ? 'checked' : '' }}>
+                            <label class="form-check-label" for="requirePrivacyConsent">Datenschutz-Checkbox erforderlich</label>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label form-label-sm fw-semibold">Datenschutz-URL</label>
+                        <input type="url" name="privacyUrl" class="form-control form-control-sm" value="{{ config.privacyUrl ?? '' }}" placeholder="https://ihrewebsite.de/datenschutz">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label form-label-sm fw-semibold">Weiterleitung nach Absenden</label>
+                        <input type="url" name="redirectUrl" class="form-control form-control-sm" value="{{ config.redirectUrl ?? '' }}" placeholder="optional">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label form-label-sm fw-semibold">Datenschutz-Text (HTML)</label>
+                        <textarea name="privacyText" class="form-control form-control-sm" rows="2"
+                                  placeholder='Ich habe die <a href="/datenschutz">Datenschutzerklärung</a> gelesen...'>{{ config.privacyText ?? '' }}</textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header"><strong>Sicherheit & Domain-Schutz</strong></div>
+            <div class="card-body">
+                <label class="form-label form-label-sm fw-semibold">Erlaubte Domains</label>
+                <textarea name="allowedDomains" class="form-control form-control-sm font-monospace" rows="4"
+                          placeholder="ihrewebsite.de&#10;*.ihrewebsite.de&#10;(leer lassen = alle Domains erlaubt)">{{ config.allowedDomains ? config.allowedDomains|join("\n") : '' }}</textarea>
+                <div class="form-text">Eine Domain pro Zeile. Leer lassen = alle Domains erlaubt. Wildcard: <code>*.domain.de</code></div>
+                <div class="mt-3 form-check">
+                    <input class="form-check-input" type="checkbox" name="trackingEnabled" id="trackingEnabled" value="1" {{ config.trackingEnabled ? 'checked' : '' }}>
+                    <label class="form-check-label small" for="trackingEnabled">Tracking-Events an Fahrzeugdaten-API senden</label>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary btn-sm" {{ not moduleActive ? 'disabled' : '' }}>
+                <i class="fa fa-save me-1"></i>Einstellungen speichern
+            </button>
+        </div>
+    </form>
+</div>
+
+<script>
+function copyCode(id) {
+    const el = document.getElementById(id);
+    navigator.clipboard?.writeText(el.value).then(() => {
+        const btn = el.nextElementSibling;
+        const orig = btn.innerHTML;
+        btn.innerHTML = '<i class="fa fa-check text-success"></i>';
+        setTimeout(() => { btn.innerHTML = orig; }, 1500);
+    });
+}
+// Sync color pickers with text inputs
+document.querySelectorAll('input[type=color]').forEach(picker => {
+    picker.addEventListener('input', () => {
+        const text = picker.nextElementSibling;
+        if (text) text.value = picker.value;
+    });
+});
+</script>
+{% endblock %}

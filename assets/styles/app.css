@@ -1,0 +1,103 @@
+@import "tailwindcss";
+
+@source "../../templates";
+@source "../../src/Twig";
+
+/* ── Shadcn/UI CSS Variables (Tuningflow Brand) ───────────────────────────
+   Defined globally so all components can access them.
+   Base resets are scoped to .tw-root to avoid conflicting with EasyAdmin Bootstrap.
+──────────────────────────────────────────────────────────────────────────── */
+:root {
+    --background: oklch(0.98 0 0);
+    --foreground: oklch(0.14 0.02 260);
+
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.14 0.02 260);
+
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.14 0.02 260);
+
+    /* Tuningflow primary: #e8472a */
+    --primary: oklch(0.58 0.19 33.6);
+    --primary-foreground: oklch(0.98 0 0);
+
+    --secondary: oklch(0.96 0.005 260);
+    --secondary-foreground: oklch(0.2 0.02 260);
+
+    --muted: oklch(0.96 0.005 260);
+    --muted-foreground: oklch(0.5 0.02 260);
+
+    --accent: oklch(0.96 0.005 260);
+    --accent-foreground: oklch(0.2 0.02 260);
+
+    --destructive: oklch(0.55 0.22 27);
+    --destructive-foreground: oklch(0.98 0 0);
+
+    --border: oklch(0.9 0.005 260);
+    --input: oklch(0.9 0.005 260);
+    --ring: oklch(0.58 0.19 33.6);
+
+    --radius-sm: 0.375rem;
+    --radius-md: 0.5rem;
+    --radius-lg: 0.625rem;
+    --radius-xl: 0.75rem;
+    --radius: 0.5rem;
+}
+
+/* Dark mode — applied when EasyAdmin is in dark theme or .dark class is set */
+.dark,
+[data-bs-theme="dark"] {
+    --background: oklch(0.13 0.02 260);
+    --foreground: oklch(0.95 0.005 260);
+
+    --card: oklch(0.17 0.02 260);
+    --card-foreground: oklch(0.95 0.005 260);
+
+    --popover: oklch(0.17 0.02 260);
+    --popover-foreground: oklch(0.95 0.005 260);
+
+    --primary: oklch(0.62 0.19 33.6);
+    --primary-foreground: oklch(0.98 0 0);
+
+    --secondary: oklch(0.24 0.02 260);
+    --secondary-foreground: oklch(0.95 0.005 260);
+
+    --muted: oklch(0.24 0.02 260);
+    --muted-foreground: oklch(0.65 0.02 260);
+
+    --accent: oklch(0.24 0.02 260);
+    --accent-foreground: oklch(0.95 0.005 260);
+
+    --destructive: oklch(0.58 0.22 27);
+    --destructive-foreground: oklch(0.98 0 0);
+
+    --border: oklch(0.28 0.02 260);
+    --input: oklch(0.28 0.02 260);
+    --ring: oklch(0.62 0.19 33.6);
+}
+
+/* ── Scoped base resets — only inside .tw-root ────────────────────────────
+   This prevents conflicts with EasyAdmin's Bootstrap styles on the
+   navbar, sidebar, and other chrome elements.
+──────────────────────────────────────────────────────────────────────────── */
+@layer base {
+    .tw-root * {
+        border-color: var(--border);
+        box-sizing: border-box;
+    }
+    .tw-root {
+        color: var(--foreground);
+        font-family: ui-sans-serif, system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+    }
+}
+
+/* ── Standalone pages (base.html.twig) ────────────────────────────────────
+   Full body styles only when NOT inside EasyAdmin layout
+──────────────────────────────────────────────────────────────────────────── */
+@layer base {
+    body.tw-page {
+        background-color: oklch(var(--background));
+        color: oklch(var(--foreground));
+    }
+}

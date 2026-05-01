@@ -1,0 +1,71 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+{% block title %}Fahrzeugdaten übernehmen — {{ vehicle.vehicleSummary }}{% endblock %}
+
+{% block main %}
+<div class="px-3 py-3" style="max-width: 700px;">
+    <h5 class="mb-1"><i class="fa fa-sync text-primary me-2"></i>Fahrzeugdaten aus API übernehmen</h5>
+    <p class="text-muted small mb-4">Ziel-Fahrzeug: <strong>{{ vehicle.vehicleSummary }}</strong></p>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-6">
+            <div class="card border-0 bg-light h-100">
+                <div class="card-body py-2">
+                    <div class="text-muted small mb-1">Aktuell im Fahrzeug</div>
+                    <div><strong>{{ vehicle.brand }} {{ vehicle.model }}</strong></div>
+                    {% if vehicle.engine %}<div class="small text-muted">{{ vehicle.engine }}</div>{% endif %}
+                    {% if vehicle.stockHp %}<div class="small">{{ vehicle.stockHp }} PS → {{ vehicle.tunedHp ?? '?' }} PS</div>{% endif %}
+                    {% if vehicle.stage %}<div class="small text-muted">Stage: {{ vehicle.stage }}</div>{% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card border-0 bg-light h-100">
+                <div class="card-body py-2">
+                    <div class="text-muted small mb-1">API-Daten (werden übernommen)</div>
+                    <div><strong>{{ dto.brandName }} {{ dto.modelName }}</strong></div>
+                    <div class="small text-muted">{{ dto.engineName }}</div>
+                    {% if dto.stockHp %}<div class="small">{{ dto.stockHp }} PS → <span class="text-success">{{ dto.tunedHp ?? '?' }} PS</span></div>{% endif %}
+                    {% if dto.stageName %}<div class="small text-muted">Stage: {{ dto.stageName }}</div>{% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <form method="POST">
+        <input type="hidden" name="stageId"    value="{{ dto.stageId ?? '' }}">
+        <input type="hidden" name="typeId"     value="{{ dto.typeId }}">
+        <input type="hidden" name="typeName"   value="{{ dto.typeName }}">
+        <input type="hidden" name="brandId"    value="{{ dto.brandId }}">
+        <input type="hidden" name="brandName"  value="{{ dto.brandName }}">
+        <input type="hidden" name="seriesId"   value="{{ dto.seriesId }}">
+        <input type="hidden" name="seriesName" value="{{ dto.seriesName }}">
+        <input type="hidden" name="modelId"    value="{{ dto.modelId }}">
+        <input type="hidden" name="modelName"  value="{{ dto.modelName }}">
+
+        <div class="mb-4">
+            <label class="form-label fw-semibold">Übernahme-Modus</label>
+            <div class="list-group">
+                {% for modeKey, modeLabel in {
+                    'fill_missing': 'Nur fehlende Felder ausfüllen — vorhandene Daten bleiben erhalten',
+                    'overwrite': 'Alle Felder überschreiben — API-Daten ersetzen vorhandene Werte',
+                    'performance_only': 'Nur Leistungsdaten — PS, Nm, Tuning-Werte',
+                    'stage_only': 'Nur Stage-Daten — Stage-Name und Leistungswerte'
+                } %}
+                <label class="list-group-item list-group-item-action py-2 cursor-pointer">
+                    <input class="form-check-input me-2" type="radio" name="mode" value="{{ modeKey }}" {{ modeKey == 'fill_missing' ? 'checked' : '' }}>
+                    {{ modeLabel }}
+                </label>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary btn-sm">
+                <i class="fa fa-check me-1"></i> Daten übernehmen
+            </button>
+            <a href="{{ path('tenant_admin__vehicle_detail', {entityId: vehicle.id}) }}"
+               class="btn btn-outline-secondary btn-sm">Abbrechen</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

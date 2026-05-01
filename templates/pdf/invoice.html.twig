@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: DejaVu Sans, sans-serif; font-size: 10pt; color: #222; }
+  .page { padding: 20mm 20mm 15mm 20mm; }
+
+  .header { display: table; width: 100%; margin-bottom: 10mm; }
+  .header-left { display: table-cell; width: 60%; vertical-align: top; }
+  .header-right { display: table-cell; width: 40%; text-align: right; vertical-align: top; }
+  .company-name { font-size: 18pt; font-weight: bold; color: #e8472a; }
+  .company-sub { font-size: 9pt; color: #666; margin-top: 2px; }
+
+  .invoice-meta { font-size: 9pt; color: #555; line-height: 1.6; }
+  .invoice-meta .label { font-weight: bold; color: #333; }
+
+  .recipient { margin: 8mm 0 6mm; min-height: 35mm; }
+  .recipient .to-label { font-size: 7pt; color: #999; margin-bottom: 2mm; }
+  .recipient address { font-style: normal; font-size: 10pt; line-height: 1.6; }
+
+  h1.invoice-title { font-size: 15pt; font-weight: bold; margin-bottom: 2mm; }
+  .invoice-info { font-size: 9pt; color: #555; margin-bottom: 6mm; }
+
+  table.items { width: 100%; border-collapse: collapse; margin-bottom: 4mm; }
+  table.items th {
+    background: #f0f0f0;
+    border-bottom: 2px solid #ccc;
+    padding: 2mm 3mm;
+    text-align: left;
+    font-size: 9pt;
+  }
+  table.items th.right, table.items td.right { text-align: right; }
+  table.items td { padding: 2mm 3mm; border-bottom: 1px solid #eee; font-size: 9pt; vertical-align: top; }
+  table.items td.desc .sub { font-size: 8pt; color: #777; }
+  table.items tr:last-child td { border-bottom: none; }
+
+  .totals { float: right; width: 60mm; margin-top: 2mm; }
+  .totals table { width: 100%; border-collapse: collapse; }
+  .totals td { padding: 1mm 2mm; font-size: 9pt; }
+  .totals .total-net { color: #555; }
+  .totals .total-gross { font-weight: bold; font-size: 11pt; border-top: 2px solid #333; padding-top: 2mm; }
+  .totals td.right { text-align: right; }
+
+  .clearfix { clear: both; }
+
+  .notes { margin-top: 10mm; font-size: 9pt; color: #444; line-height: 1.5; }
+  .footer { margin-top: 12mm; padding-top: 4mm; border-top: 1px solid #ddd; font-size: 8pt; color: #888; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  {# Header #}
+  <div class="header">
+    <div class="header-left">
+      {% set tenantCompany = invoice.tenantCompanySnapshot ?? {} %}
+      {% set tenantAddress = invoice.tenantAddressSnapshot ?? {} %}
+      {% set tenantTax = invoice.tenantTaxSnapshot ?? {} %}
+      {% set tenantBank = invoice.tenantBankSnapshot ?? {} %}
+      <div class="company-name">
+        {{ tenantCompany.companyName ?? invoice.tenant.companyName ?? invoice.tenant.name }}
+      </div>
+      <div class="company-sub">
+        {{ tenantCompany.tradeName ?? invoice.tenant.tradeName ?? 'Chiptuning & Fahrzeugoptimierung' }}
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="invoice-meta">
+        {% if invoice.invoiceNumber %}
+          <div><span class="label">Rechnungsnr.:</span> {{ invoice.invoiceNumber }}</div>
+        {% endif %}
+        <div><span class="label">Datum:</span> {{ invoice.invoiceDate|date('d.m.Y') }}</div>
+        {% if invoice.dueDate %}
+          <div><span class="label">Fällig bis:</span> {{ invoice.dueDate|date('d.m.Y') }}</div>
+        {% endif %}
+        {% if invoice.order %}
+          <div><span class="label">Auftrag:</span> {{ invoice.order }}</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  {# Recipient #}
+  <div class="recipient">
+    <div class="to-label">RECHNUNG AN</div>
+    <address>
+      {% if invoice.customerAddressSnapshot %}
+        {{ invoice.customerAddressSnapshot|nl2br }}
+      {% elseif invoice.customerNameSnapshot %}
+        {{ invoice.customerNameSnapshot }}
+        {% if invoice.customerEmailSnapshot %}<br>{{ invoice.customerEmailSnapshot }}{% endif %}
+      {% else %}
+        Unbekannter Empfänger
+      {% endif %}
+    </address>
+  </div>
+
+  {# Vehicle info #}
+  {% if invoice.vehicleSnapshot %}
+    {% set vs = invoice.vehicleSnapshot %}
+    <div class="invoice-info">
+      Fahrzeug: {{ vs.brand is defined ? vs.brand : '' }} {{ vs.model is defined ? vs.model : '' }}{% if vs.engine is defined and vs.engine %} {{ vs.engine }}{% endif %}{% if vs.year is defined and vs.year %} ({{ vs.year }}){% endif %}
+      {% if vs.licensePlate is defined and vs.licensePlate %} &bull; Kennzeichen: {{ vs.licensePlate }}{% endif %}
+      {% if vs.vin is defined and vs.vin %} &bull; FIN: {{ vs.vin }}{% endif %}
+      {% if vs.stage is defined and vs.stage %} &bull; Stage: {{ vs.stage }}{% endif %}
+    </div>
+  {% endif %}
+
+  {# Title #}
+  <h1 class="invoice-title">Rechnung{% if invoice.invoiceNumber %} {{ invoice.invoiceNumber }}{% endif %}</h1>
+
+  {# Items table #}
+  <table class="items">
+    <thead>
+      <tr>
+        <th style="width:5%">Pos.</th>
+        <th style="width:47%">Beschreibung</th>
+        <th class="right" style="width:8%">Menge</th>
+        <th class="right" style="width:14%">Einzelpreis</th>
+        <th class="right" style="width:8%">MwSt.</th>
+        <th class="right" style="width:18%">Gesamt (netto)</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for i, item in invoice.items %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td class="desc">
+            {{ item.title }}
+            {% if item.description %}
+              <div class="sub">{{ item.description }}</div>
+            {% endif %}
+          </td>
+          <td class="right">{{ item.quantity|number_format(2, ',', '.') }}</td>
+          <td class="right">{{ (item.unitPriceNet)|number_format(2, ',', '.') }} €</td>
+          <td class="right">{{ item.taxRate|number_format(0, ',', '.') }}%</td>
+          <td class="right">{{ item.totalNet|number_format(2, ',', '.') }} €</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" style="text-align:center;color:#999;">Keine Positionen</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {# Totals #}
+  <div class="totals">
+    <table>
+      <tr class="total-net">
+        <td>Nettobetrag</td>
+        <td class="right">{{ invoice.netAmount|number_format(2, ',', '.') }} €</td>
+      </tr>
+      <tr class="total-net">
+        <td>Mehrwertsteuer</td>
+        <td class="right">{{ invoice.taxAmount|number_format(2, ',', '.') }} €</td>
+      </tr>
+      <tr class="total-gross">
+        <td>Gesamtbetrag</td>
+        <td class="right">{{ invoice.grossAmount|number_format(2, ',', '.') }} €</td>
+      </tr>
+    </table>
+  </div>
+  <div class="clearfix"></div>
+
+  {# Notes #}
+  {% if invoice.notes %}
+    <div class="notes">
+      <strong>Hinweise:</strong><br>
+      {{ invoice.notes|nl2br }}
+    </div>
+  {% endif %}
+
+  {% if invoice.termsText %}
+    <div class="notes">{{ invoice.termsText|nl2br }}</div>
+  {% endif %}
+
+  <div class="notes">
+    {% if tenantTax.taxNumber is defined and tenantTax.taxNumber %}
+      Steuernummer: {{ tenantTax.taxNumber }}<br>
+    {% endif %}
+    {% if tenantTax.vatId is defined and tenantTax.vatId %}
+      USt-IdNr.: {{ tenantTax.vatId }}<br>
+    {% endif %}
+    {% if tenantTax.commercialRegister is defined and tenantTax.commercialRegister %}
+      Handelsregister: {{ tenantTax.commercialRegister }}{% if tenantTax.commercialRegisterNumber is defined and tenantTax.commercialRegisterNumber %}, {{ tenantTax.commercialRegisterNumber }}{% endif %}<br>
+    {% endif %}
+    {% if tenantBank.accountHolder is defined and tenantBank.accountHolder %}
+      Kontoinhaber: {{ tenantBank.accountHolder }}<br>
+    {% endif %}
+    {% if tenantBank.bankName is defined and tenantBank.bankName %}
+      Bank: {{ tenantBank.bankName }}<br>
+    {% endif %}
+    {% if tenantBank.iban is defined and tenantBank.iban %}
+      IBAN: {{ tenantBank.iban }}{% if tenantBank.bic is defined and tenantBank.bic %} &bull; BIC: {{ tenantBank.bic }}{% endif %}
+    {% endif %}
+  </div>
+
+  {# Footer #}
+  <div class="footer">
+    {% if invoice.footerText %}
+      {{ invoice.footerText }}
+    {% else %}
+      Bitte überweisen Sie den Betrag unter Angabe der Rechnungsnummer auf unser Konto.
+    {% endif %}
+  </div>
+
+</div>
+</body>
+</html>
